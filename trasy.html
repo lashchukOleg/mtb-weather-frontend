@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MTB Weather - Popular Trails</title>
     
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,8 +29,8 @@
         <!-- Hero Intro Section -->
         <section class="trails-intro">
             <div class="container">
-                <h1>Discover the Best MTB Trails in Poland</h1>
-                <p class="intro-text">Plan the perfect ride with our interactive trail map. Check weather conditions and choose trails that match your skill level.</p>
+                <h1>Discover MTB Trails Around the World</h1>
+                <p class="intro-text">Find public mountain bike trails in mountains, forests and fields anywhere in the world. Check the weather on the trail and choose the ones that match your skill level.</p>
             </div>
         </section>
 
@@ -62,63 +63,58 @@
             </div>
         </section>
 
-        <!-- Main Map Section with Modern Design -->
-        <section class="trails-map-section">
+        <!-- Trail Finder -->
+        <section class="trails-map-section" aria-labelledby="finder-title">
             <div class="container">
                 <div class="map-section-header">
-                    <h2>Interactive Trail Map</h2>
-                    <p>Karkonoski Region - Paradise for Mountain Bikers</p>
+                    <h2 id="finder-title">Find MTB Trails Anywhere</h2>
+                    <p>Enter a city or town. We search public trails where mountain biking is allowed, using OpenStreetMap data.</p>
                 </div>
 
-                <div class="map-container-modern">
-                    <div class="map-left-info">
-                        <div class="info-badge">
-                            <span class="badge-number"></span>
-                            <p>Karkonoski National Park</p>
-                        </div>
-                        <div class="info-features">
-                            <h3>Highlights</h3>
-                            <ul class="features-list">
-                                <li>
-                                    <span class="feature-icon"></span>
-                                    <div>
-                                        <strong>250+ km trails</strong>
-                                        <p>From easy to advanced</p>
-                                    </div>
-                                </li>
-                                <li>
-                                    <span class="feature-icon"></span>
-                                    <div>
-                                        <strong>Elevation 1500m</strong>
-                                        <p>For all levels</p>
-                                    </div>
-                                </li>
-                                <li>
-                                    <span class="feature-icon"></span>
-                                    <div>
-                                        <strong>Beautiful Nature</strong>
-                                        <p>Mountain and forest views</p>
-                                    </div>
-                                </li>
-                            </ul>
-                        </div>
+                <form id="trail-search-form" class="trail-search" novalidate>
+                    <div class="ts-field ts-city">
+                        <label for="trail-city">City or town</label>
+                        <input type="text" id="trail-city" name="city" placeholder="e.g. Szklarska Poręba, Moab, Whistler" required autocomplete="address-level2">
                     </div>
+                    <div class="ts-field">
+                        <label for="trail-radius">Search radius</label>
+                        <select id="trail-radius" name="radius">
+                            <option value="5">5 km</option>
+                            <option value="10" selected>10 km</option>
+                            <option value="15">15 km</option>
+                            <option value="25">25 km</option>
+                        </select>
+                    </div>
+                    <fieldset class="ts-field ts-mode">
+                        <legend>Trails to show</legend>
+                        <label><input type="radio" name="mode" value="official" checked> Marked MTB trails only</label>
+                        <label><input type="radio" name="mode" value="all"> + all paths where bikes are allowed</label>
+                    </fieldset>
+                    <button type="submit" class="btn ts-submit">Search trails</button>
+                </form>
 
-                    <div class="map-right-wrapper">
-                        <div class="map-wrapper-modern">
-                            <div class="map-header-badge">
-                                <span>Interactive Map</span>
-                            </div>
-                            <iframe 
-                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d81577.6322986423!2d15.688176510343753!3d50.75150531558913!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x470ec3747124f0c7%3A0xc0672e1f40071336!2sKarkonoski%20Park%20Narodowy!5e0!3m2!1spl!2spl!4v1700000000000!5m2!1spl!2spl" 
-                                style="border:0;" 
-                                allowfullscreen="" 
-                                loading="lazy" 
-                                referrerpolicy="no-referrer-when-downgrade">
-                            </iframe>
-                        </div>
+                <p id="trail-status" class="trail-status" role="status" aria-live="polite"></p>
+
+                <fieldset id="difficulty-filter" class="difficulty-filter" hidden>
+                    <legend>Difficulty</legend>
+                    <label><input type="checkbox" value="easy" checked> <span class="dot lvl-easy"></span> Easy</label>
+                    <label><input type="checkbox" value="medium" checked> <span class="dot lvl-medium"></span> Medium</label>
+                    <label><input type="checkbox" value="hard" checked> <span class="dot lvl-hard"></span> Hard</label>
+                    <label><input type="checkbox" value="expert" checked> <span class="dot lvl-expert"></span> Expert</label>
+                    <label><input type="checkbox" value="unknown" checked> <span class="dot lvl-unknown"></span> Not rated</label>
+                </fieldset>
+
+                <div class="trail-finder">
+                    <div class="trail-map-wrap">
+                        <div id="trail-map" class="trail-map" role="region" aria-label="Map with found trails"></div>
+                        <div id="trail-details" class="trail-details" hidden tabindex="-1"></div>
+                    </div>
+                    <div class="trail-results-wrap">
+                        <h3 id="results-title" class="results-title" hidden>Trails</h3>
+                        <ul id="trail-results" class="trail-results" aria-labelledby="results-title"></ul>
                     </div>
                 </div>
+                <p class="trail-note">Always follow local signs and rules: trail access can change. Trail data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, weather © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
 
                 <!-- Safety Tips and Gear Section -->
                 <div class="map-info-section">
@@ -172,6 +168,8 @@
     </main>
 
     <script src="a11y.js"></script>
-    <script src="main.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="config.js"></script>
+    <script src="trails.js"></script>
 </body>
 </html>

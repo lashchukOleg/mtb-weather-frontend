@@ -47,7 +47,7 @@ function toggleAuth() {
     }
 }
 
-const API_BASE = 'https://mtb-weather-backend.onrender.com/api';
+const API_BASE = window.MTB_API_BASE || 'https://mtb-weather-backend.onrender.com/api';
 
 // Функция для отправки запроса
 async function sendAuthRequest(path, data) {
@@ -84,5 +84,6 @@ async function sendAuthRequest(path, data) {
         }
     } catch (e) {
         console.error("Критическая ошибка скрипта:", e);
+        if (status) status.innerText = "Cannot reach the server. Please try again in a minute.";
     }
 }

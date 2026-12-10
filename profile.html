@@ -30,11 +30,23 @@
                 <p><strong>Email:</strong> <span id="userEmail">Loading...</span></p>
                 <button onclick="logout()">Log Out</button>
             </div>
+            <section aria-labelledby="fav-title">
+                <h3 id="fav-title">My favorite trails</h3>
+                <p id="fav-empty">Loading...</p>
+                <ul id="fav-list" class="favorites-list"></ul>
+            </section>
         </div>
     </main>
 
     <script src="a11y.js"></script>
+    <script src="config.js"></script>
     <script>
+        const API = window.MTB_API_BASE;
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         async function loadProfile() {
             const token = localStorage.getItem('token');
             if (!token) {
@@ -42,17 +54,50 @@
                 return;
             }
 
-            const response = await fetch('https://mtb-weather-backend.onrender.com/api/profile', {
+            const response = await fetch(`${API}/profile`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
             if (response.ok) {
                 const user = await response.json();
                 document.getElementById('userEmail').innerText = user.email;
+                renderFavorites(user.favorites || []);
             } else {
                 logout();
             }
         }
+
+        function renderFavorites(favorites) {
+            const list = document.getElementById('fav-list');
+            const empty = document.getElementById('fav-empty');
+            if (!favorites.length) {
+                empty.innerHTML = 'No saved trails yet. <a href="trasy.html">Find trails</a> and press "Save to favorites".';
+                list.innerHTML = '';
+                return;
+            }
+            empty.textContent = '';
+            list.innerHTML = favorites.map(f => {
+                const link = `trasy.html?city=${encodeURIComponent(f.city || '')}&trail=${encodeURIComponent(f.osmId)}`;
+                const meta = [f.kind, f.lengthKm != null ? f.lengthKm + ' km' : '', f.difficulty, f.city].filter(Boolean).join(' · ');
+                return `<li>
+                    <div>
+                        ${f.city ? `<a href="${escapeHtml(link)}"><strong>${escapeHtml(f.name)}</strong></a>` : `<strong>${escapeHtml(f.name)}</strong>`}
+                        <span class="fav-meta">${escapeHtml(meta)}</span>
+                    </div>
+                    <button type="button" data-id="${escapeHtml(f.osmId)}" aria-label="Remove ${escapeHtml(f.name)} from favorites">Remove</button>
+                </li>`;
+            }).join('');
+        }
+
+        document.getElementById('fav-list').addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-id]');
+            if (!btn) return;
+            const response = await fetch(`${API}/favorites/${btn.dataset.id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+            if (response.ok) renderFavorites(await response.json());
+        });
 
         function logout() {
             localStorage.removeItem('token');
