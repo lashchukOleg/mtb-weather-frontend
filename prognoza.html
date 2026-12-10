@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MTB Weather - Weather Forecast</title>
+    <title data-i18n="title.forecast">MTB Weather - Weather Forecast</title>
     
     
 
@@ -19,25 +19,25 @@
             </a>
             
             <ul>
-                <li><a href="index.html" class="active">Home</a></li>
-                <li><a href="prognoza.html">Forecast</a></li>
-                <li><a href="trasy.html">Trails</a></li>
+                <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+                <li><a href="prognoza.html" class="active" data-i18n="nav.forecast">Forecast</a></li>
+                <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
                 
-                <li><a href="kontakt.html">Contact</a></li>
-                <li><a href="profile.html">Profile</a></li>
-                <li><a href="auth.html" class="login">Log in</a></li>
+                <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                <li><a href="profile.html" data-i18n="nav.profile">Profile</a></li>
+                <li><a href="auth.html" class="login" data-i18n="nav.login">Log in</a></li>
             </ul>
         </nav>
     </header>
     <main>
         <section class="forecast-section">
             <div class="container">
-                <h2>Check the weather forecast for any location</h2>
-                <p>Enter the name of a city or region to see current conditions and recommendations.</p>
+                <h2 data-i18n="fc.title">Check the weather forecast for any location</h2>
+                <p data-i18n="fc.text">Enter the name of a city or region to see current conditions and recommendations.</p>
                 
                 <form class="search-form" id="weather-form">
-                    <input type="text" id="city-input" placeholder="E.g. Bielsko-Biała, Karpacz..." aria-label="Enter city name">
-                    <button type="submit" class="btn">Search</button>
+                    <input type="text" id="city-input" placeholder="E.g. Bielsko-Biała, Karpacz..." aria-label="Enter city name" data-i18n-placeholder="fc.placeholder" data-i18n-aria-label="fc.inputLabel">
+                    <button type="submit" class="btn" data-i18n="fc.search">Search</button>
                 </form>
                 
                 <div id="weather-results" class="weather-results-container">
@@ -48,7 +48,8 @@
 
         
     </main>
-<script src="a11y.js"></script>
+<script src="i18n.js"></script>
+    <script src="a11y.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

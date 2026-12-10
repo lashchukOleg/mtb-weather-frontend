@@ -1951,3 +1951,7 @@ footer {
     .trail-map { height: 420px; }
     .trail-details { position: static; width: 100%; max-height: none; margin-top: 0.8rem; box-shadow: var(--shadow-md); }
 }
+
+/* Language switcher */
+.lang-switch { display: flex; gap: 4px; }
+.lang-switch .a11y-btn { min-width: 40px; }

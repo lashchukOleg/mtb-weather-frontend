@@ -50,9 +50,29 @@
         }
     }
 
-    function setStatus(text, isError) {
-        statusEl.textContent = text;
-        statusEl.classList.toggle('is-error', !!isError);
+    const T = (key, vars) => window.i18n.t(key, vars);
+
+    // Status text is kept as a function so it can be re-rendered when the language changes.
+    let statusRender = null;
+    let statusIsError = false;
+    function setStatus(render, isError) {
+        statusRender = typeof render === 'function' ? render : () => render;
+        statusIsError = !!isError;
+        statusEl.textContent = statusRender();
+        statusEl.classList.toggle('is-error', statusIsError);
+    }
+
+    function kindLabel(t) {
+        return T(`kind.${t.kindCode || 'other'}`);
+    }
+
+    function difficultyLabel(t) {
+        const level = T(`lvl.${t.difficulty.level}`);
+        return t.difficulty.scale ? `${t.difficulty.scale} – ${level}` : level;
+    }
+
+    function trailName(t) {
+        return t.unnamedIndex ? T('tr.unnamed', { kind: kindLabel(t), n: t.unnamedIndex }) : t.name;
     }
 
     function activeLevels() {
@@ -67,15 +87,18 @@
     async function search(city, radius, mode, focusId) {
         lastCity = city;
         submitBtn.disabled = true;
-        setStatus(`Searching trails near "${city}"...`);
+        setStatus(() => T('tr.searching', { city }));
         // The free Render server sleeps when idle and needs up to a minute to wake up.
-        const slowTimer = setTimeout(() => setStatus('Still searching... the server may be waking up, this can take up to a minute.'), 8000);
+        const slowTimer = setTimeout(() => setStatus(() => T('tr.slow')), 8000);
 
         try {
-            const params = new URLSearchParams({ city, radius, mode });
+            const params = new URLSearchParams({ city, radius, mode, lang: window.i18n.lang });
             const res = await fetch(`${API}/trails/search?${params}`);
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.message || 'Search failed, please try again.');
+            if (!res.ok) {
+                setStatus(() => window.i18n.error(data, 'err.TRAILS_FAILED', { city }), true);
+                return;
+            }
 
             trails = data.trails;
             showResults(data);
@@ -88,7 +111,8 @@
                 if (t) selectTrail(t.id, true);
             }
         } catch (err) {
-            setStatus(err.message === 'Failed to fetch' ? 'Cannot reach the server. Check your internet connection and try again.' : err.message, true);
+            console.error(err);
+            setStatus(() => T('tr.offline'), true);
         } finally {
             clearTimeout(slowTimer);
             submitBtn.disabled = false;
@@ -106,17 +130,16 @@
             .addTo(map);
 
         if (!data.trails.length) {
-            setStatus(data.mode === 'official'
-                ? `No marked MTB trails found within ${data.radiusKm} km of ${data.place.name}. Try a bigger radius or "all paths where bikes are allowed".`
-                : `No trails found within ${data.radiusKm} km of ${data.place.name}. Try a bigger radius.`);
+            const vars = { radius: data.radiusKm, place: data.place.name };
+            setStatus(() => T(data.mode === 'official' ? 'tr.noneOfficial' : 'tr.noneAll', vars));
             resultsTitle.hidden = true;
             resultsEl.innerHTML = '';
             filterEl.hidden = true;
             return;
         }
 
-        const more = data.total > data.count ? ` (showing the ${data.count} best of ${data.total})` : '';
-        setStatus(`Found ${data.total} trails within ${data.radiusKm} km of ${data.place.name}${more}.`);
+        const vars = { total: data.total, count: data.count, radius: data.radiusKm, place: data.place.name };
+        setStatus(() => T(data.total > data.count ? 'tr.foundMore' : 'tr.found', vars));
         filterEl.hidden = false;
         resultsTitle.hidden = false;
 
@@ -127,7 +150,7 @@
                 opacity: 0.85,
                 dashArray: t.difficulty.level === 'unknown' && !t.official ? '6 6' : null
             });
-            layer.bindTooltip(escapeHtml(t.name), { sticky: true });
+            layer.bindTooltip(escapeHtml(trailName(t)), { sticky: true });
             layer.on('click', () => selectTrail(t.id, false));
             layers.set(t.id, layer);
         }
@@ -153,12 +176,12 @@
                 <button type="button" class="trail-item${t.id === selectedId ? ' is-selected' : ''}" data-id="${escapeHtml(t.id)}" aria-pressed="${t.id === selectedId}">
                     <span class="dot lvl-${escapeHtml(t.difficulty.level)}" aria-hidden="true"></span>
                     <span class="trail-item-body">
-                        <strong>${escapeHtml(t.name)}</strong>
-                        <span class="trail-item-meta">${escapeHtml(t.kind)} · ${t.lengthKm} km · ${escapeHtml(t.difficulty.label)}</span>
+                        <strong>${escapeHtml(trailName(t))}</strong>
+                        <span class="trail-item-meta">${escapeHtml(kindLabel(t))} · ${t.lengthKm} km · ${escapeHtml(difficultyLabel(t))}</span>
                     </span>
-                    ${favoriteIds.has(t.id) ? '<span class="fav-mark" title="In your favorites" aria-label="In favorites">★</span>' : ''}
+                    ${favoriteIds.has(t.id) ? `<span class="fav-mark" title="${escapeHtml(T('tr.inFav'))}" aria-label="${escapeHtml(T('tr.inFav'))}">★</span>` : ''}
                 </button>
-            </li>`).join('') || '<li class="trail-empty">No trails match the selected difficulty.</li>';
+            </li>`).join('') || `<li class="trail-empty">${escapeHtml(T('tr.noMatch'))}</li>`;
     }
 
     // ===== Trail details =====
@@ -189,22 +212,22 @@
         const isFav = favoriteIds.has(t.id);
 
         detailsEl.innerHTML = `
-            <button type="button" class="details-close" aria-label="Close trail details">×</button>
-            <h3>${escapeHtml(t.name)}</h3>
+            <button type="button" class="details-close" aria-label="${escapeHtml(T('tr.close'))}">×</button>
+            <h3>${escapeHtml(trailName(t))}</h3>
             <p class="details-tags">
-                <span class="tag lvl-bg-${escapeHtml(t.difficulty.level)}">${escapeHtml(t.difficulty.label)}</span>
-                <span class="tag">${escapeHtml(t.kind)}</span>
+                <span class="tag lvl-bg-${escapeHtml(t.difficulty.level)}">${escapeHtml(difficultyLabel(t))}</span>
+                <span class="tag">${escapeHtml(kindLabel(t))}</span>
                 <span class="tag">${t.lengthKm} km</span>
-                ${t.surface ? `<span class="tag">Surface: ${escapeHtml(t.surface.replace(/_/g, ' '))}</span>` : ''}
+                ${t.surface ? `<span class="tag">${escapeHtml(T('tr.surface', { surface: window.i18n.surface(t.surface) }))}</span>` : ''}
             </p>
             ${t.description ? `<p class="details-desc">${escapeHtml(t.description)}</p>` : ''}
-            <div class="details-block" id="terrain-box"><strong>Terrain:</strong> <span>checking elevation...</span></div>
-            <div class="details-block" id="weather-box"><strong>Weather on the trail:</strong> <span>loading...</span></div>
+            <div class="details-block" id="terrain-box"><strong>${T('tr.terrain')}</strong> <span>${T('tr.terrainLoading')}</span></div>
+            <div class="details-block" id="weather-box"><strong>${T('tr.weatherOn')}</strong> <span>${T('tr.weatherLoading')}</span></div>
             <div class="details-actions">
-                <button type="button" class="btn btn-small" id="fav-btn">${isFav ? '★ Remove from favorites' : '☆ Save to favorites'}</button>
-                <a class="btn btn-small btn-outline" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}" target="_blank" rel="noopener">Directions</a>
-                ${osm ? `<a class="btn btn-small btn-outline" href="${escapeHtml(osm)}" target="_blank" rel="noopener">View on OpenStreetMap</a>` : ''}
-                ${website ? `<a class="btn btn-small btn-outline" href="${escapeHtml(website)}" target="_blank" rel="noopener">Website</a>` : ''}
+                <button type="button" class="btn btn-small" id="fav-btn">${T(isFav ? 'tr.removeFav' : 'tr.saveFav')}</button>
+                <a class="btn btn-small btn-outline" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}" target="_blank" rel="noopener">${T('tr.directions')}</a>
+                ${osm ? `<a class="btn btn-small btn-outline" href="${escapeHtml(osm)}" target="_blank" rel="noopener">${T('tr.viewOsm')}</a>` : ''}
+                ${website ? `<a class="btn btn-small btn-outline" href="${escapeHtml(website)}" target="_blank" rel="noopener">${T('tr.website')}</a>` : ''}
             </div>
             <p class="details-fav-msg" id="fav-msg" role="status" aria-live="polite"></p>`;
         detailsEl.hidden = false;
@@ -251,25 +274,16 @@
             let climb = 0;
             for (let i = 1; i < elevation.length; i++) if (elevation[i] > elevation[i - 1]) climb += elevation[i] - elevation[i - 1];
             const relief = max - min;
-            const terrain = max >= 1000 || relief >= 250 ? 'Mountains'
-                : relief >= 80 ? 'Hills'
-                : 'Flat – fields / lowland';
-            box.textContent = `${terrain}. Elevation ${min}–${max} m, about ${Math.round(climb)} m of climbing.`;
+            const terrain = max >= 1000 || relief >= 250 ? 'tr.mountains'
+                : relief >= 80 ? 'tr.hills'
+                : 'tr.flat';
+            box.textContent = T('tr.terrainInfo', { terrain: T(terrain), min, max, climb: Math.round(climb) });
         } catch (e) {
-            if (selectedId === t.id) box.textContent = 'elevation data not available.';
+            if (selectedId === t.id) box.textContent = T('tr.terrainNA');
         }
     }
 
     // ===== Weather on the trail (Open-Meteo, free, no key) =====
-    const WEATHER_TEXT = {
-        0: 'clear sky', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'fog',
-        51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle', 56: 'freezing drizzle', 57: 'freezing drizzle',
-        61: 'light rain', 63: 'rain', 65: 'heavy rain', 66: 'freezing rain', 67: 'freezing rain',
-        71: 'light snow', 73: 'snow', 75: 'heavy snow', 77: 'snow grains',
-        80: 'rain showers', 81: 'rain showers', 82: 'violent rain showers', 85: 'snow showers', 86: 'snow showers',
-        95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with hail'
-    };
-
     async function loadWeather(t) {
         const box = detailsEl.querySelector('#weather-box span');
         const [lat, lon] = t.center;
@@ -290,18 +304,28 @@
             const rainLast2Days = (d.precipitation_sum[0] || 0) + (d.precipitation_sum[1] || 0);
             const advice = rideAdvice(c, rainLast2Days);
             const days = [2, 3, 4].map(i => {
-                const label = i === 2 ? 'Today' : new Date(d.time[i]).toLocaleDateString('en-GB', { weekday: 'short' });
-                return `<li><strong>${label}</strong> ${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°C, ${escapeHtml(WEATHER_TEXT[d.weather_code[i]] || '')}, precipitation ${d.precipitation_probability_max[i] ?? '–'}%</li>`;
+                const label = i === 2 ? T('tr.today') : new Date(d.time[i]).toLocaleDateString(window.i18n.locale(), { weekday: 'short' });
+                const line = T('tr.dayLine', {
+                    min: Math.round(d.temperature_2m_min[i]),
+                    max: Math.round(d.temperature_2m_max[i]),
+                    desc: window.i18n.weather(d.weather_code[i]),
+                    prob: d.precipitation_probability_max[i] ?? '–'
+                });
+                return `<li><strong>${escapeHtml(label)}</strong> ${escapeHtml(line)}</li>`;
             }).join('');
 
             box.parentElement.innerHTML = `
-                <strong>Weather on the trail:</strong>
-                now ${Math.round(c.temperature_2m)}°C, ${escapeHtml(WEATHER_TEXT[c.weather_code] || '')}, wind ${Math.round(c.wind_speed_10m)} km/h.
-                Rain/snow in the last 2 days: ${rainLast2Days.toFixed(1)} mm.
+                <strong>${T('tr.weatherOn')}</strong>
+                ${escapeHtml(T('tr.weatherNow', {
+                    temp: Math.round(c.temperature_2m),
+                    desc: window.i18n.weather(c.weather_code),
+                    wind: Math.round(c.wind_speed_10m),
+                    precip: rainLast2Days.toFixed(1)
+                }))}
                 <ul class="forecast-days">${days}</ul>
-                <p class="mtb-tip"><strong>MTB tip:</strong> ${escapeHtml(advice)}</p>`;
+                <p class="mtb-tip"><strong>${T('tr.tip')}</strong> ${escapeHtml(advice)}</p>`;
         } catch (e) {
-            if (selectedId === t.id) box.textContent = 'weather not available right now.';
+            if (selectedId === t.id) box.textContent = T('tr.weatherNA');
         }
     }
 
@@ -309,14 +333,14 @@
         const code = c.weather_code;
         const raining = (code >= 61 && code <= 67) || (code >= 80 && code <= 82) || (code >= 51 && code <= 57 && c.precipitation > 0.5);
         const snowing = (code >= 71 && code <= 77) || code === 85 || code === 86;
-        if (code >= 95) return 'Thunderstorm – stay off exposed trails.';
-        if (snowing || c.temperature_2m <= 0) return 'Snow or frost – expect ice and slippery roots, wear warm layers. Fat tyres help.';
-        if (raining) return 'Raining now – roots and rocks will be slippery, consider another day.';
-        if (precipLast2Days > 10) return 'Lots of rain recently – expect mud. Riding wet trails also damages them.';
-        if (c.wind_speed_10m >= 40) return 'Very strong wind – avoid ridges and open areas.';
-        if (precipLast2Days > 3) return 'Some rain recently – trails may be muddy in places.';
-        if (c.temperature_2m >= 30) return 'Hot – take plenty of water and avoid midday.';
-        return 'Good conditions for a ride. Have fun!';
+        if (code >= 95) return T('adv.storm');
+        if (snowing || c.temperature_2m <= 0) return T('adv.snow');
+        if (raining) return T('adv.rain');
+        if (precipLast2Days > 10) return T('adv.mud');
+        if (c.wind_speed_10m >= 40) return T('adv.wind');
+        if (precipLast2Days > 3) return T('adv.someMud');
+        if (c.temperature_2m >= 30) return T('adv.hot');
+        return T('adv.good');
     }
 
     // ===== Favorites =====
@@ -333,7 +357,7 @@
     async function toggleFavorite(t) {
         const msg = detailsEl.querySelector('#fav-msg');
         if (!token()) {
-            msg.innerHTML = 'Please <a href="auth.html">log in</a> to save favorite trails.';
+            msg.innerHTML = T('tr.loginToSave');
             return;
         }
         const isFav = favoriteIds.has(t.id);
@@ -344,23 +368,24 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
                     body: JSON.stringify({
-                        osmId: t.id, name: t.name, kind: t.kind, difficulty: t.difficulty.label,
+                        osmId: t.id, name: trailName(t), kind: kindLabel(t), kindCode: t.kindCode,
+                        difficulty: difficultyLabel(t), level: t.difficulty.level,
                         lengthKm: t.lengthKm, lat: t.center[0], lon: t.center[1], city: lastCity
                     })
                 });
             if (res.status === 401) {
                 localStorage.removeItem('token');
-                msg.innerHTML = 'Your session expired. Please <a href="auth.html">log in</a> again.';
+                msg.innerHTML = T('tr.sessionExpired');
                 return;
             }
             const data = await res.json();
-            if (!res.ok) throw new Error(data.message);
+            if (!res.ok) throw new Error(window.i18n.error(data, 'tr.favError'));
             favoriteIds = new Set(data.map(f => f.osmId));
-            detailsEl.querySelector('#fav-btn').textContent = favoriteIds.has(t.id) ? '★ Remove from favorites' : '☆ Save to favorites';
-            msg.textContent = favoriteIds.has(t.id) ? 'Saved to your profile.' : 'Removed from favorites.';
+            detailsEl.querySelector('#fav-btn').textContent = T(favoriteIds.has(t.id) ? 'tr.removeFav' : 'tr.saveFav');
+            msg.textContent = T(favoriteIds.has(t.id) ? 'tr.saved' : 'tr.removed');
             applyFilter();
         } catch (e) {
-            msg.textContent = e.message || 'Could not update favorites.';
+            msg.textContent = e.message || T('tr.favError');
         }
     }
 
@@ -369,7 +394,7 @@
         e.preventDefault();
         const city = cityInput.value.trim();
         if (!city) {
-            setStatus('Please enter a city name.', true);
+            setStatus(() => T('tr.enterCity'), true);
             cityInput.focus();
             return;
         }
@@ -378,6 +403,18 @@
     });
 
     filterEl.addEventListener('change', applyFilter);
+
+    // Re-render everything that was built in JavaScript when the language changes.
+    document.addEventListener('mtb:langchange', () => {
+        if (statusRender) setStatus(statusRender, statusIsError);
+        for (const t of trails) {
+            const layer = layers.get(t.id);
+            if (layer) layer.setTooltipContent(escapeHtml(trailName(t)));
+        }
+        if (trails.length) applyFilter();
+        const selected = trails.find(t => t.id === selectedId);
+        if (selected && !detailsEl.hidden) renderDetails(selected);
+    });
 
     resultsEl.addEventListener('click', e => {
         const btn = e.target.closest('.trail-item');

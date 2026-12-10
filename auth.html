@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login and Registration - MTB Weather</title>
+    <title data-i18n="title.auth">Login and Registration - MTB Weather</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,13 +15,13 @@
             </a>
             
             <ul>
-                <li><a href="index.html">Home</a></li>
-                <li><a href="prognoza.html">Forecast</a></li>
-                <li><a href="trasy.html">Trails</a></li>
+                <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+                <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
+                <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
                 
-                <li><a href="kontakt.html">Contact</a></li>
-                <li><a href="profile.html">Profile</a></li>
-                <li><a href="auth.html" class="login active">Log in</a></li>
+                <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                <li><a href="profile.html" data-i18n="nav.profile">Profile</a></li>
+                <li><a href="auth.html" class="login active" data-i18n="nav.login">Log in</a></li>
             </ul>
         </nav>
     </header>
@@ -29,29 +29,30 @@
     <main>
         <div class="auth-container">
             <div id="loginBlock">
-                <h2>Log In</h2>
+                <h2 data-i18n="auth.loginTitle">Log In</h2>
                 <form id="loginForm">
-                    <input type="email" id="loginEmail" placeholder="Email" required>
-                    <input type="password" id="loginPassword" placeholder="Password" required>
-                    <button type="submit">Log In</button>
+                    <input type="email" id="loginEmail" placeholder="Email" data-i18n-placeholder="auth.email" required>
+                    <input type="password" id="loginPassword" placeholder="Password" data-i18n-placeholder="auth.password" required>
+                    <button type="submit" data-i18n="auth.loginBtn">Log In</button>
                 </form>
-                <p>Don't have an account? <a href="#" onclick="toggleAuth()">Sign Up</a></p>
+                <p><span data-i18n="auth.noAccount">Don't have an account?</span> <a href="#" onclick="toggleAuth()" data-i18n="auth.signUp">Sign Up</a></p>
             </div>
 
             <div id="registerBlock" style="display: none;">
-                <h2>Registration</h2>
+                <h2 data-i18n="auth.registerTitle">Registration</h2>
                 <form id="registerForm">
-                    <input type="email" id="regEmail" placeholder="Email" required>
-                    <input type="password" id="regPassword" placeholder="Password" required>
-                    <button type="submit">Create Account</button>
+                    <input type="email" id="regEmail" placeholder="Email" data-i18n-placeholder="auth.email" required>
+                    <input type="password" id="regPassword" placeholder="Password" data-i18n-placeholder="auth.password" required>
+                    <button type="submit" data-i18n="auth.createBtn">Create Account</button>
                 </form>
-                <p>Already have an account? <a href="#" onclick="toggleAuth()">Log In</a></p>
+                <p><span data-i18n="auth.haveAccount">Already have an account?</span> <a href="#" onclick="toggleAuth()" data-i18n="auth.loginBtn">Log In</a></p>
             </div>
 
             <p id="statusMessage"></p>
         </div>
     </main>
 
+    <script src="i18n.js"></script>
     <script src="a11y.js"></script>
     <script src="config.js"></script>
     <script src="auth.js"></script>

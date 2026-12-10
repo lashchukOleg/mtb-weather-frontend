@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile - MTB Weather</title>
+    <title data-i18n="title.profile">My Profile - MTB Weather</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,35 +12,38 @@
         <nav class="container">
             <a href="index.html" class="logo">MTB Weather</a>
             <ul>
-                <li><a href="index.html">Home</a></li>
-                <li><a href="prognoza.html">Forecast</a></li>
-                <li><a href="trasy.html">Trails</a></li>
+                <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+                <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
+                <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
                 
-                <li><a href="kontakt.html">Contact</a></li>
-                <li><a href="profile.html" class="active">Profile</a></li>
-                <li><a href="auth.html" class="login">Log in</a></li>
+                <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                <li><a href="profile.html" class="active" data-i18n="nav.profile">Profile</a></li>
+                <li><a href="auth.html" class="login" data-i18n="nav.login">Log in</a></li>
             </ul>
         </nav>
     </header>
 
     <main>
         <div class="auth-container">
-            <h2>My Profile</h2>
+            <h2 data-i18n="pr.title">My Profile</h2>
             <div id="profileData">
-                <p><strong>Email:</strong> <span id="userEmail">Loading...</span></p>
-                <button onclick="logout()">Log Out</button>
+                <p><strong data-i18n="pr.email">Email:</strong> <span id="userEmail"></span></p>
+                <button onclick="logout()" data-i18n="pr.logout">Log Out</button>
             </div>
             <section aria-labelledby="fav-title">
-                <h3 id="fav-title">My favorite trails</h3>
-                <p id="fav-empty">Loading...</p>
+                <h3 id="fav-title" data-i18n="pr.favTitle">My favorite trails</h3>
+                <p id="fav-empty"></p>
                 <ul id="fav-list" class="favorites-list"></ul>
             </section>
         </div>
     </main>
 
+    <script src="i18n.js"></script>
     <script src="a11y.js"></script>
     <script src="config.js"></script>
     <script>
+        const tr = (key, vars) => window.i18n.t(key, vars);
+        let favoritesCache = null; // null until loaded
         const API = window.MTB_API_BASE;
 
         function escapeHtml(value) {
@@ -68,23 +71,27 @@
         }
 
         function renderFavorites(favorites) {
+            favoritesCache = favorites;
             const list = document.getElementById('fav-list');
             const empty = document.getElementById('fav-empty');
             if (!favorites.length) {
-                empty.innerHTML = 'No saved trails yet. <a href="trasy.html">Find trails</a> and press "Save to favorites".';
+                empty.innerHTML = tr('pr.favEmpty');
                 list.innerHTML = '';
                 return;
             }
             empty.textContent = '';
             list.innerHTML = favorites.map(f => {
                 const link = `trasy.html?city=${encodeURIComponent(f.city || '')}&trail=${encodeURIComponent(f.osmId)}`;
-                const meta = [f.kind, f.lengthKm != null ? f.lengthKm + ' km' : '', f.difficulty, f.city].filter(Boolean).join(' · ');
+                const kind = f.kindCode ? tr(`kind.${f.kindCode}`) : f.kind;
+                const scale = f.difficulty && /^(S\d|IMBA \d)/.test(f.difficulty) ? f.difficulty.match(/^(S\d|IMBA \d)/)[0] + ' – ' : '';
+                const difficulty = f.level ? scale + tr(`lvl.${f.level}`) : f.difficulty;
+                const meta = [kind, f.lengthKm != null ? f.lengthKm + ' km' : '', difficulty, f.city].filter(Boolean).join(' · ');
                 return `<li>
                     <div>
                         ${f.city ? `<a href="${escapeHtml(link)}"><strong>${escapeHtml(f.name)}</strong></a>` : `<strong>${escapeHtml(f.name)}</strong>`}
                         <span class="fav-meta">${escapeHtml(meta)}</span>
                     </div>
-                    <button type="button" data-id="${escapeHtml(f.osmId)}" aria-label="Remove ${escapeHtml(f.name)} from favorites">Remove</button>
+                    <button type="button" data-id="${escapeHtml(f.osmId)}" aria-label="${escapeHtml(tr('pr.removeAria', { name: f.name }))}">${tr('pr.remove')}</button>
                 </li>`;
             }).join('');
         }
@@ -104,6 +111,12 @@
             window.location.href = 'auth.html';
         }
 
+        document.getElementById('userEmail').textContent = tr('pr.loading');
+        document.getElementById('fav-empty').textContent = tr('pr.loading');
+        document.addEventListener('mtb:langchange', () => {
+            if (favoritesCache) renderFavorites(favoritesCache);
+            else document.getElementById('fav-empty').textContent = tr('pr.loading');
+        });
         loadProfile();
     </script>
 </body>

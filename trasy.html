@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MTB Weather - Popular Trails</title>
+    <title data-i18n="title.trails">MTB Weather - Popular Trails</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="style.css">
@@ -14,13 +14,13 @@
         <nav class="container">
             <a href="index.html" class="logo">MTB Weather</a>
             <ul>
-                <li><a href="index.html">Home</a></li>
-                <li><a href="prognoza.html">Forecast</a></li>
-                <li><a href="trasy.html" class="active">Trails</a></li>
+                <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+                <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
+                <li><a href="trasy.html" class="active" data-i18n="nav.trails">Trails</a></li>
                 
-                <li><a href="kontakt.html">Contact</a></li>
-                <li><a href="profile.html">Profile</a></li>
-                <li><a href="auth.html" class="login">Log in</a></li>
+                <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                <li><a href="profile.html" data-i18n="nav.profile">Profile</a></li>
+                <li><a href="auth.html" class="login" data-i18n="nav.login">Log in</a></li>
             </ul>
         </nav>
     </header>
@@ -29,35 +29,35 @@
         <!-- Hero Intro Section -->
         <section class="trails-intro">
             <div class="container">
-                <h1>Discover MTB Trails Around the World</h1>
-                <p class="intro-text">Find public mountain bike trails in mountains, forests and fields anywhere in the world. Check the weather on the trail and choose the ones that match your skill level.</p>
+                <h1 data-i18n="tr.heroTitle">Discover MTB Trails Around the World</h1>
+                <p class="intro-text" data-i18n="tr.heroText">Find public mountain bike trails in mountains, forests and fields anywhere in the world. Check the weather on the trail and choose the ones that match your skill level.</p>
             </div>
         </section>
 
         <!-- Trail Categories Section -->
         <section class="trail-categories">
             <div class="container">
-                <h2>Trail Types</h2>
+                <h2 data-i18n="tr.typesTitle">Trail Types</h2>
                 <div class="categories-grid">
                     <div class="category-card">
                         <div class="category-icon"></div>
                         <h3>Enduro</h3>
-                        <p>Long trails with challenges at every step.</p>
+                        <p data-i18n="tr.enduro">Long trails with challenges at every step.</p>
                     </div>
                     <div class="category-card">
                         <div class="category-icon"></div>
                         <h3>Downhill</h3>
-                        <p>Fast descents for experienced cyclists.</p>
+                        <p data-i18n="tr.downhill">Fast descents for experienced cyclists.</p>
                     </div>
                     <div class="category-card">
                         <div class="category-icon"></div>
                         <h3>Cross-Country</h3>
-                        <p>Recreational trails through forest areas.</p>
+                        <p data-i18n="tr.xc">Recreational trails through forest areas.</p>
                     </div>
                     <div class="category-card">
                         <div class="category-icon"></div>
                         <h3>Bike Park</h3>
-                        <p>Professional tracks with prepared challenges.</p>
+                        <p data-i18n="tr.bikepark">Professional tracks with prepared challenges.</p>
                     </div>
                 </div>
             </div>
@@ -67,17 +67,17 @@
         <section class="trails-map-section" aria-labelledby="finder-title">
             <div class="container">
                 <div class="map-section-header">
-                    <h2 id="finder-title">Find MTB Trails Anywhere</h2>
-                    <p>Enter a city or town. We search public trails where mountain biking is allowed, using OpenStreetMap data.</p>
+                    <h2 id="finder-title" data-i18n="tr.finderTitle">Find MTB Trails Anywhere</h2>
+                    <p data-i18n="tr.finderText">Enter a city or town. We search public trails where mountain biking is allowed, using OpenStreetMap data.</p>
                 </div>
 
                 <form id="trail-search-form" class="trail-search" novalidate>
                     <div class="ts-field ts-city">
-                        <label for="trail-city">City or town</label>
-                        <input type="text" id="trail-city" name="city" placeholder="e.g. Szklarska Poręba, Moab, Whistler" required autocomplete="address-level2">
+                        <label for="trail-city" data-i18n="tr.city">City or town</label>
+                        <input type="text" id="trail-city" name="city" placeholder="e.g. Szklarska Poręba, Moab, Whistler" data-i18n-placeholder="tr.cityPh" required autocomplete="address-level2">
                     </div>
                     <div class="ts-field">
-                        <label for="trail-radius">Search radius</label>
+                        <label for="trail-radius" data-i18n="tr.radius">Search radius</label>
                         <select id="trail-radius" name="radius">
                             <option value="5">5 km</option>
                             <option value="10" selected>10 km</option>
@@ -86,71 +86,71 @@
                         </select>
                     </div>
                     <fieldset class="ts-field ts-mode">
-                        <legend>Trails to show</legend>
-                        <label><input type="radio" name="mode" value="official" checked> Marked MTB trails only</label>
-                        <label><input type="radio" name="mode" value="all"> + all paths where bikes are allowed</label>
+                        <legend data-i18n="tr.show">Trails to show</legend>
+                        <label><input type="radio" name="mode" value="official" checked> <span data-i18n="tr.modeOfficial">Marked MTB trails only</span></label>
+                        <label><input type="radio" name="mode" value="all"> <span data-i18n="tr.modeAll">+ all paths where bikes are allowed</span></label>
                     </fieldset>
-                    <button type="submit" class="btn ts-submit">Search trails</button>
+                    <button type="submit" class="btn ts-submit" data-i18n="tr.searchBtn">Search trails</button>
                 </form>
 
                 <p id="trail-status" class="trail-status" role="status" aria-live="polite"></p>
 
                 <fieldset id="difficulty-filter" class="difficulty-filter" hidden>
-                    <legend>Difficulty</legend>
-                    <label><input type="checkbox" value="easy" checked> <span class="dot lvl-easy"></span> Easy</label>
-                    <label><input type="checkbox" value="medium" checked> <span class="dot lvl-medium"></span> Medium</label>
-                    <label><input type="checkbox" value="hard" checked> <span class="dot lvl-hard"></span> Hard</label>
-                    <label><input type="checkbox" value="expert" checked> <span class="dot lvl-expert"></span> Expert</label>
-                    <label><input type="checkbox" value="unknown" checked> <span class="dot lvl-unknown"></span> Not rated</label>
+                    <legend data-i18n="tr.difficulty">Difficulty</legend>
+                    <label><input type="checkbox" value="easy" checked> <span class="dot lvl-easy"></span> <span data-i18n="lvl.easy">Easy</span></label>
+                    <label><input type="checkbox" value="medium" checked> <span class="dot lvl-medium"></span> <span data-i18n="lvl.medium">Medium</span></label>
+                    <label><input type="checkbox" value="hard" checked> <span class="dot lvl-hard"></span> <span data-i18n="lvl.hard">Hard</span></label>
+                    <label><input type="checkbox" value="expert" checked> <span class="dot lvl-expert"></span> <span data-i18n="lvl.expert">Expert</span></label>
+                    <label><input type="checkbox" value="unknown" checked> <span class="dot lvl-unknown"></span> <span data-i18n="lvl.unknown">Not rated</span></label>
                 </fieldset>
 
                 <div class="trail-finder">
                     <div class="trail-map-wrap">
-                        <div id="trail-map" class="trail-map" role="region" aria-label="Map with found trails"></div>
+                        <div id="trail-map" class="trail-map" role="region" aria-label="Map with found trails" data-i18n-aria-label="tr.mapAria"></div>
                         <div id="trail-details" class="trail-details" hidden tabindex="-1"></div>
                     </div>
                     <div class="trail-results-wrap">
-                        <h3 id="results-title" class="results-title" hidden>Trails</h3>
+                        <h3 id="results-title" class="results-title" hidden data-i18n="tr.listTitle">Trails</h3>
                         <ul id="trail-results" class="trail-results" aria-labelledby="results-title"></ul>
                     </div>
                 </div>
-                <p class="trail-note">Always follow local signs and rules: trail access can change. Trail data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, weather © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+                <p class="trail-note" data-i18n-html="tr.note">Always follow local signs and rules: trail access can change. Trail data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, weather © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
 
                 <!-- Safety Tips and Gear Section -->
                 <div class="map-info-section">
                     <div class="info-card-modern">
                         <div class="info-card-icon"></div>
-                        <h3>Safety Tips</h3>
+                        <h3 data-i18n="tr.safetyTitle">Safety Tips</h3>
                         <ul class="info-list-modern">
-                            <li>Always check the weather forecast before leaving</li>
-                            <li>Wear full protective gear (helmet, gloves, goggles)</li>
-                            <li>Choose trails that match your skill level</li>
-                            <li>Riding with a friend is always safer</li>
-                            <li>Take care of your bike maintenance before riding</li>
+                            <li data-i18n="tr.safety1">Always check the weather forecast before leaving</li>
+                            <li data-i18n="tr.safety2">Wear full protective gear (helmet, gloves, goggles)</li>
+                            <li data-i18n="tr.safety3">Choose trails that match your skill level</li>
+                            <li data-i18n="tr.safety4">Riding with a friend is always safer</li>
+                            <li data-i18n="tr.safety5">Take care of your bike maintenance before riding</li>
                         </ul>
                     </div>
 
                     <div class="info-card-modern">
                         <div class="info-card-icon"></div>
-                        <h3>What to Bring</h3>
+                        <h3 data-i18n="tr.bringTitle">What to Bring</h3>
                         <ul class="info-list-modern">
-                            <li>Water and energy drinks</li>
-                            <li>Map and GPS or offline smartphone</li>
-                            <li>Set of tools (spoke wrench, pump, keys)</li>
-                            <li>Bandage and first aid kit</li>
-                            <li>Flashlight or headlamp (evening)</li>
+                            <li data-i18n="tr.bring1">Water and energy drinks</li>
+                            <li data-i18n="tr.bring2">Map and GPS or offline smartphone</li>
+                            <li data-i18n="tr.bring3">Set of tools (spoke wrench, pump, keys)</li>
+                            <li data-i18n="tr.bring4">Bandage and first aid kit</li>
+                            <li data-i18n="tr.bring5">Flashlight or headlamp (evening)</li>
                         </ul>
                     </div>
 
                     <div class="info-card-modern">
                         <div class="info-card-icon"></div>
-                        <h3>Check the Weather</h3>
+                        <h3 data-i18n="tr.weatherTitle">Check the Weather</h3>
                         <ul class="info-list-modern">
-                            <li>Rain can make trails dangerous</li>
-                            <li>Strong wind makes riding difficult on open areas</li>
-                            <li>Low temperature requires additional clothing</li>
-                            <li>High humidity affects tire grip</li>
-                            <li>Check the forecast before every ride!</li>
+                            <li data-i18n="tr.weather1">Rain can make trails dangerous</li>
+                            <li data-i18n="tr.weather2">Strong wind makes riding difficult on open areas</li>
+                            <li data-i18n="tr.weather3">Low temperature requires additional clothing</li>
+                            <li data-i18n="tr.weather4">High humidity affects tire grip</li>
+                            <li data-i18n="tr.weather5">Check the forecast before every ride!</li>
                         </ul>
                     </div>
                 </div>
@@ -160,13 +160,14 @@
         <!-- CTA Section -->
         <section class="trails-cta">
             <div class="container">
-                <h2>Ready for Adventure?</h2>
-                <p>Check the current weather forecast and plan the perfect day on the trail!</p>
-                <a href="prognoza.html" class="btn">Check Forecast</a>
+                <h2 data-i18n="tr.ctaTitle">Ready for Adventure?</h2>
+                <p data-i18n="tr.ctaText">Check the current weather forecast and plan the perfect day on the trail!</p>
+                <a href="prognoza.html" class="btn" data-i18n="tr.ctaBtn">Check Forecast</a>
             </div>
         </section>
     </main>
 
+    <script src="i18n.js"></script>
     <script src="a11y.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="config.js"></script>

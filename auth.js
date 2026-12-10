@@ -50,6 +50,8 @@ function toggleAuth() {
 const API_BASE = window.MTB_API_BASE || 'https://mtb-weather-backend.onrender.com/api';
 
 // Функция для отправки запроса
+const tr = (key, vars) => (window.i18n ? window.i18n.t(key, vars) : key);
+
 async function sendAuthRequest(path, data) {
     const status = document.getElementById('statusMessage');
     console.log("Отправляю запрос на:", path);
@@ -70,20 +72,20 @@ async function sendAuthRequest(path, data) {
                 console.log("Токен получен! Сохраняю...");
                 localStorage.setItem('token', result.token);
                 
-                if (status) status.innerText = "Успех! Входим...";
+                if (status) status.innerText = tr('auth.success');
                 
                 // Переход
                 console.log("Выполняю переход на profile.html");
                 window.location.href = 'profile.html'; 
             } else {
                 console.warn("Пароль верный, но сервер не прислал токен!");
-                if (status) status.innerText = "Ошибка: сервер не выдал ключ доступа.";
+                if (status) status.innerText = tr('auth.noToken');
             }
         } else {
-            if (status) status.innerText = result.message || "Ошибка входа";
+            if (status) status.innerText = window.i18n ? window.i18n.error(result, 'auth.failed') : (result.message || 'Login failed');
         }
     } catch (e) {
         console.error("Критическая ошибка скрипта:", e);
-        if (status) status.innerText = "Cannot reach the server. Please try again in a minute.";
+        if (status) status.innerText = tr('auth.offline');
     }
 }

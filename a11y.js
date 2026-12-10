@@ -44,13 +44,17 @@ function applyFontScale(scale) {
   document.documentElement.style.setProperty('--font-scale', String(normalized));
 }
 
-function createButton({ label, title, ariaLabel, onClick }) {
+function createButton({ label, title, ariaLabel, onClick, i18n = {} }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'a11y-btn';
   button.textContent = label;
   if (title) button.title = title;
   if (ariaLabel) button.setAttribute('aria-label', ariaLabel);
+  // Keys for the language switcher (i18n.js)
+  if (i18n.label) button.dataset.i18n = i18n.label;
+  if (i18n.title) button.dataset.i18nTitle = i18n.title;
+  if (i18n.aria) button.dataset.i18nAriaLabel = i18n.aria;
   button.addEventListener('click', onClick);
   return button;
 }
@@ -74,6 +78,7 @@ function ensureA11yControls() {
     label: 'Contrast',
     title: 'High contrast mode',
     ariaLabel: 'Toggle high contrast mode',
+    i18n: { label: 'a11y.contrast', title: 'a11y.contrastTitle', aria: 'a11y.contrastAria' },
     onClick: () => {
       contrastEnabled = !contrastEnabled;
       writeBool(A11Y_STORAGE_KEYS.contrast, contrastEnabled);
@@ -87,6 +92,7 @@ function ensureA11yControls() {
     label: 'A-',
     title: 'Decrease text size',
     ariaLabel: 'Decrease text size',
+    i18n: { title: 'a11y.smaller', aria: 'a11y.smaller' },
     onClick: () => {
       fontScale = clamp(Number((fontScale - FONT_SCALE.step).toFixed(2)), FONT_SCALE.min, FONT_SCALE.max);
       writeNumber(A11Y_STORAGE_KEYS.fontScale, fontScale);
@@ -98,6 +104,7 @@ function ensureA11yControls() {
     label: 'A',
     title: 'Reset text size',
     ariaLabel: 'Reset text size',
+    i18n: { title: 'a11y.reset', aria: 'a11y.reset' },
     onClick: () => {
       fontScale = FONT_SCALE.default;
       writeNumber(A11Y_STORAGE_KEYS.fontScale, fontScale);
@@ -109,6 +116,7 @@ function ensureA11yControls() {
     label: 'A+',
     title: 'Increase text size',
     ariaLabel: 'Increase text size',
+    i18n: { title: 'a11y.bigger', aria: 'a11y.bigger' },
     onClick: () => {
       fontScale = clamp(Number((fontScale + FONT_SCALE.step).toFixed(2)), FONT_SCALE.min, FONT_SCALE.max);
       writeNumber(A11Y_STORAGE_KEYS.fontScale, fontScale);
@@ -119,6 +127,7 @@ function ensureA11yControls() {
   controls.append(contrastButton, decreaseButton, resetButton, increaseButton);
   li.appendChild(controls);
   navList.appendChild(li);
+  if (window.i18n) window.i18n.apply(li);
 }
 
 function ensureResponsiveNav() {
@@ -141,6 +150,8 @@ function ensureResponsiveNav() {
     toggle.setAttribute('aria-controls', navList.id);
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-label', 'Toggle navigation menu');
+    toggle.dataset.i18nAriaLabel = 'nav.menu';
+    if (window.i18n) toggle.setAttribute('aria-label', window.i18n.t('nav.menu'));
     toggle.innerHTML = '<span></span><span></span><span></span>';
     nav.insertBefore(toggle, navList);
   }
