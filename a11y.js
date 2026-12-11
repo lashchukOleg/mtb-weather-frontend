@@ -157,7 +157,7 @@ function ensureResponsiveNav() {
   }
 
   function isMobileLayout() {
-    return window.matchMedia('(max-width: 800px)').matches;
+    return window.matchMedia('(max-width: 1100px)').matches;
   }
 
   function setOpen(open) {
