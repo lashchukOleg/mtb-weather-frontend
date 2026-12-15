@@ -29,7 +29,7 @@ if (weatherForm) {
 
         } catch (error) {
             const p = document.createElement('p');
-            p.style.color = 'red';
+            p.className = 'is-error';
             p.textContent = tr('fc.error', { msg: error.message });
             weatherResults.replaceChildren(p);
         }

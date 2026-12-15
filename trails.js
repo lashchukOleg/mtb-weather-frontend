@@ -126,7 +126,7 @@
         selectedId = null;
 
         map.setView([data.place.lat, data.place.lon], data.radiusKm <= 5 ? 13 : data.radiusKm <= 10 ? 12 : 11);
-        L.circleMarker([data.place.lat, data.place.lon], { radius: 6, color: '#764ba2', fillOpacity: 0.9 })
+        L.circleMarker([data.place.lat, data.place.lon], { radius: 7, color: '#0f120f', weight: 2, fillColor: '#c6ff3d', fillOpacity: 1 })
             .bindTooltip(escapeHtml(data.place.name.split(',')[0]))
             .addTo(map);
 

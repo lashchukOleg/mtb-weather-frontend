@@ -6,6 +6,9 @@
     <title data-i18n="title.trails">MTB Weather - Popular Trails</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,6 +32,7 @@
         <!-- Hero Intro Section -->
         <section class="trails-intro">
             <div class="container">
+                <p class="kicker" data-i18n="tr.kicker">Trails</p>
                 <h1 data-i18n="tr.heroTitle">Discover MTB Trails Around the World</h1>
                 <p class="intro-text" data-i18n="tr.heroText">Find public mountain bike trails in mountains, forests and fields anywhere in the world. Check the weather on the trail and choose the ones that match your skill level.</p>
             </div>
@@ -40,22 +44,22 @@
                 <h2 data-i18n="tr.typesTitle">Trail Types</h2>
                 <div class="categories-grid">
                     <div class="category-card">
-                        <div class="category-icon"></div>
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 8.5 8l4 6.5 2.5-4L22 20Z"/><path d="M8.5 8 10 5.5"/></svg></div>
                         <h3>Enduro</h3>
                         <p data-i18n="tr.enduro">Long trails with challenges at every step.</p>
                     </div>
                     <div class="category-card">
-                        <div class="category-icon"></div>
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l15 15"/><path d="M19 9v10H9"/></svg></div>
                         <h3>Downhill</h3>
                         <p data-i18n="tr.downhill">Fast descents for experienced cyclists.</p>
                     </div>
                     <div class="category-card">
-                        <div class="category-icon"></div>
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 3 10h3l-3 5h8l-3-5h3Z"/><path d="M7 15v5"/><path d="M17 7l-3 5h2.5l-3 5h7l-3-5H20Z"/><path d="M17 17v3"/></svg></div>
                         <h3>Cross-Country</h3>
                         <p data-i18n="tr.xc">Recreational trails through forest areas.</p>
                     </div>
                     <div class="category-card">
-                        <div class="category-icon"></div>
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M3 20c7 0 11-4 13-12h4v12"/></svg></div>
                         <h3>Bike Park</h3>
                         <p data-i18n="tr.bikepark">Professional tracks with prepared challenges.</p>
                     </div>
@@ -119,7 +123,7 @@
                 <!-- Safety Tips and Gear Section -->
                 <div class="map-info-section">
                     <div class="info-card-modern">
-                        <div class="info-card-icon"></div>
+                        <div class="info-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
                         <h3 data-i18n="tr.safetyTitle">Safety Tips</h3>
                         <ul class="info-list-modern">
                             <li data-i18n="tr.safety1">Always check the weather forecast before leaving</li>
@@ -131,7 +135,7 @@
                     </div>
 
                     <div class="info-card-modern">
-                        <div class="info-card-icon"></div>
+                        <div class="info-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/><path d="M9 14h6"/></svg></div>
                         <h3 data-i18n="tr.bringTitle">What to Bring</h3>
                         <ul class="info-list-modern">
                             <li data-i18n="tr.bring1">Water and energy drinks</li>
@@ -143,7 +147,7 @@
                     </div>
 
                     <div class="info-card-modern">
-                        <div class="info-card-icon"></div>
+                        <div class="info-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a4 4 0 0 0 0-8 6 6 0 0 0-11.6 2A3 3 0 0 0 7 19Z"/><path d="M15 3v1.5M19.5 5l-1 1M21 9.5h-1.5"/></svg></div>
                         <h3 data-i18n="tr.weatherTitle">Check the Weather</h3>
                         <ul class="info-list-modern">
                             <li data-i18n="tr.weather1">Rain can make trails dangerous</li>
@@ -166,6 +170,31 @@
             </div>
         </section>
     </main>
+
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo">MTB Weather</div>
+                <p data-i18n="footer.tagline">Weather and trails for mountain bikers, in one place.</p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.menu">Menu</h4>
+                <ul>
+                    <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+                    <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
+                    <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
+                    <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 data-i18n="footer.data">Data</h4>
+                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> and <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a>.</p>
+            </div>
+        </div>
+        <div class="container">
+            <p class="footer-bottom">© 2026 MTB Weather</p>
+        </div>
+    </footer>
 
     <script src="i18n.js"></script>
     <script src="a11y.js"></script>

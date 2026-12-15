@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-i18n="title.auth">Login and Registration - MTB Weather</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,7 +29,7 @@
         </nav>
     </header>
 
-    <main>
+    <main class="auth-page">
         <div class="auth-container">
             <div id="loginBlock">
                 <h2 data-i18n="auth.loginTitle">Log In</h2>
@@ -51,6 +54,31 @@
             <p id="statusMessage"></p>
         </div>
     </main>
+
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo">MTB Weather</div>
+                <p data-i18n="footer.tagline">Weather and trails for mountain bikers, in one place.</p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.menu">Menu</h4>
+                <ul>
+                    <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+                    <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
+                    <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
+                    <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 data-i18n="footer.data">Data</h4>
+                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> and <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a>.</p>
+            </div>
+        </div>
+        <div class="container">
+            <p class="footer-bottom">© 2026 MTB Weather</p>
+        </div>
+    </footer>
 
     <script src="i18n.js"></script>
     <script src="a11y.js"></script>

@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title data-i18n="title.home">MTB Weather - Home</title>
     
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,14 +33,50 @@
     <main>
         <section class="hero">
             <div class="hero-content">
+                <p class="kicker" data-i18n="home.kicker">Mountain bike weather &amp; trails</p>
                 <h1 data-i18n="home.heroTitle">Check the weather, plan your route. Ride safely.</h1>
-                <p data-i18n="home.heroText">
-                    Your essential tool for planning mountain biking adventures. 
-                    Current weather forecast and recommended trails in one place.
-                </p>
+                <p class="hero-lead" data-i18n="home.heroText">Your essential tool for planning mountain biking adventures. Current weather forecast and recommended trails in one place.</p>
+                <form class="hero-search" action="trasy.html" method="get" role="search">
+                    <label for="hero-city" data-i18n="home.searchLabel">City or town</label>
+                    <input type="text" id="hero-city" name="city" required autocomplete="address-level2" placeholder="Where do you ride? E.g. Szklarska Poręba" data-i18n-placeholder="home.searchPh">
+                    <button type="submit" class="btn" data-i18n="home.searchBtn">Find trails</button>
+                </form>
                 <div class="hero-buttons">
-                    <a href="prognoza.html" class="btn" data-i18n="home.ctaForecast">Check Forecast</a>
+                    <a href="prognoza.html" class="btn-secondary" data-i18n="home.ctaForecast">Check Forecast</a>
                     <a href="trasy.html" class="btn-secondary" data-i18n="home.ctaTrails">Discover Trails</a>
+                </div>
+            </div>
+            <svg class="hero-ridges" viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+                <path fill="#1b261d" d="M0 210 L110 150 L200 185 L320 80 L440 170 L560 110 L690 200 L830 55 L970 165 L1090 105 L1220 190 L1340 120 L1440 170 V340 H0Z"/>
+                <path fill="#152017" d="M0 265 L150 205 L260 245 L400 160 L520 235 L650 190 L780 255 L900 180 L1040 250 L1180 200 L1300 255 L1440 215 V340 H0Z"/>
+                <path fill="none" stroke="#c6ff3d" stroke-width="3" stroke-dasharray="10 9" stroke-linecap="round" opacity="0.85" d="M120 300 C260 280 330 240 400 215 C470 190 520 250 610 238 C700 226 760 262 860 230 C950 200 1010 246 1110 232 C1210 218 1280 250 1400 236"/>
+                <path fill="#0f120f" d="M0 312 C200 290 320 304 480 292 C700 274 820 306 1000 296 C1180 286 1300 302 1440 292 V340 H0Z"/>
+            </svg>
+        </section>
+
+        <section class="features" aria-labelledby="features-title">
+            <div class="container">
+                <p class="kicker" data-i18n="home.featuresKicker">How it works</p>
+                <h2 id="features-title" data-i18n="home.featuresTitle">Everything for the next ride</h2>
+                <div class="features-grid">
+                    <a class="feature-card" href="prognoza.html">
+                        <span class="feature-num" aria-hidden="true">01</span>
+                        <h3 data-i18n="home.f1Title">Weather check</h3>
+                        <p data-i18n="home.f1Text">Current conditions for any town, with a tip whether it is a good day to ride.</p>
+                        <span class="feature-more" data-i18n="home.more">Open →</span>
+                    </a>
+                    <a class="feature-card" href="trasy.html">
+                        <span class="feature-num" aria-hidden="true">02</span>
+                        <h3 data-i18n="home.f2Title">Trail map</h3>
+                        <p data-i18n="home.f2Text">Public MTB trails near a town, by difficulty, with terrain and a 3-day forecast on the trail.</p>
+                        <span class="feature-more" data-i18n="home.more">Open →</span>
+                    </a>
+                    <a class="feature-card" href="profile.html">
+                        <span class="feature-num" aria-hidden="true">03</span>
+                        <h3 data-i18n="home.f3Title">Favorites</h3>
+                        <p data-i18n="home.f3Text">Save the trails you like to your profile and come back to them in one click.</p>
+                        <span class="feature-more" data-i18n="home.more">Open →</span>
+                    </a>
                 </div>
             </div>
         </section>
@@ -45,14 +84,35 @@
         <section class="project-goal">
             <div class="container">
                 <h2 data-i18n="home.goalTitle">Our Goal: Your Safety and Comfort</h2>
-                <p data-i18n="home.goalText">
-                    We created this service to help mountain bikers make informed decisions. 
-                    Our goal is to provide accurate weather forecasts and trail recommendations, 
-                    which helps you plan your routes and stay safe in the mountains.
-                </p>
+                <p data-i18n="home.goalText">We created this service to help mountain bikers make informed decisions. Our goal is to provide accurate weather forecasts and trail recommendations, which helps you plan your routes and stay safe in the mountains.</p>
             </div>
         </section>
     </main>
+
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo">MTB Weather</div>
+                <p data-i18n="footer.tagline">Weather and trails for mountain bikers, in one place.</p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.menu">Menu</h4>
+                <ul>
+                    <li><a href="index.html" data-i18n="nav.home">Home</a></li>
+                    <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
+                    <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
+                    <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 data-i18n="footer.data">Data</h4>
+                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> and <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a>.</p>
+            </div>
+        </div>
+        <div class="container">
+            <p class="footer-bottom">© 2026 MTB Weather</p>
+        </div>
+    </footer>
 
     <script src="i18n.js"></script>
     <script src="a11y.js"></script>
