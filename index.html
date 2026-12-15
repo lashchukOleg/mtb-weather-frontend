@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-i18n="title.home">MTB Weather - Home</title>
-    
+    <title data-i18n="title.map">MTB Weather - Trail map and weather</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
@@ -14,80 +14,91 @@
 
     <header class="main-header">
         <nav class="container">
-            <a href="index.html" class="logo">
-                MTB Weather
-            </a>
-            
+            <a href="index.html" class="logo">MTB Weather</a>
             <ul>
-                <li><a href="index.html" class="active" data-i18n="nav.home">Home</a></li>
-                <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
-                <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
-                <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                <li><a href="index.html" class="active" data-i18n="nav.map">Map</a></li>
+                <li><a href="guide.html" data-i18n="nav.guide">Guide</a></li>
                 <li><a href="auth.html" class="login" data-i18n="nav.login">Log in</a></li>
             </ul>
         </nav>
     </header>
 
     <main>
-        <section class="hero">
-            <div class="hero-content">
-                <p class="kicker" data-i18n="home.kicker">Mountain bike weather &amp; trails</p>
-                <h1 data-i18n="home.heroTitle">Check the weather, plan your route. Ride safely.</h1>
-                <p class="hero-lead" data-i18n="home.heroText">Your essential tool for planning mountain biking adventures. Current weather forecast and recommended trails in one place.</p>
-                <form class="hero-search" action="trasy.html" method="get" role="search">
-                    <label for="hero-city" data-i18n="home.searchLabel">City or town</label>
-                    <input type="text" id="hero-city" name="city" required autocomplete="address-level2" placeholder="Where do you ride? E.g. Szklarska Poręba" data-i18n-placeholder="home.searchPh">
-                    <button type="submit" class="btn" data-i18n="home.searchBtn">Find trails</button>
+        <section class="map-hero">
+            <div class="container map-hero-content">
+                <p class="kicker" data-i18n="map.kicker">MTB Weather</p>
+                <h1 data-i18n="map.title">Find a trail. Check the weather.</h1>
+                <p class="map-lead" data-i18n="map.text">Enter a town: you get the weather there for today and the next days, and public trails where mountain biking is allowed, on the map.</p>
+                <form id="trail-search-form" class="trail-search" novalidate>
+                    <div class="ts-field ts-city">
+                        <label for="trail-city" data-i18n="tr.city">City or town</label>
+                        <input type="text" id="trail-city" name="city" placeholder="e.g. Szklarska Poręba, Moab, Whistler" data-i18n-placeholder="tr.cityPh" required autocomplete="address-level2">
+                    </div>
+                    <div class="ts-field">
+                        <label for="trail-radius" data-i18n="tr.radius">Search radius</label>
+                        <select id="trail-radius" name="radius">
+                            <option value="5">5 km</option>
+                            <option value="10" selected>10 km</option>
+                            <option value="15">15 km</option>
+                            <option value="25">25 km</option>
+                        </select>
+                    </div>
+                    <fieldset class="ts-field ts-mode">
+                        <legend data-i18n="tr.show">Trails to show</legend>
+                        <label><input type="radio" name="mode" value="official" checked> <span data-i18n="tr.modeOfficial">Marked MTB trails only</span></label>
+                        <label><input type="radio" name="mode" value="all"> <span data-i18n="tr.modeAll">+ all paths where bikes are allowed</span></label>
+                    </fieldset>
+                    <button type="submit" class="btn ts-submit" data-i18n="tr.searchBtn">Search trails</button>
                 </form>
-                <div class="hero-buttons">
-                    <a href="prognoza.html" class="btn-secondary" data-i18n="home.ctaForecast">Check Forecast</a>
-                    <a href="trasy.html" class="btn-secondary" data-i18n="home.ctaTrails">Discover Trails</a>
-                </div>
+                <p class="quick-cities"><span data-i18n="map.try">Try:</span>
+                    <button type="button" class="chip" data-city="Szklarska Poręba">Szklarska Poręba</button>
+                    <button type="button" class="chip" data-city="Karpacz">Karpacz</button>
+                    <button type="button" class="chip" data-city="Bielsko-Biała">Bielsko-Biała</button>
+                    <button type="button" class="chip" data-city="Zakopane">Zakopane</button>
+                    <button type="button" class="chip" data-city="Harrachov">Harrachov</button>
+                    <button type="button" class="chip" data-city="Špindlerův Mlýn">Špindlerův Mlýn</button>
+                </p>
             </div>
-            <svg class="hero-ridges" viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <svg class="hero-ridges" viewBox="0 40 1440 300" preserveAspectRatio="none" aria-hidden="true">
                 <path fill="#1b261d" d="M0 210 L110 150 L200 185 L320 80 L440 170 L560 110 L690 200 L830 55 L970 165 L1090 105 L1220 190 L1340 120 L1440 170 V340 H0Z"/>
                 <path fill="#152017" d="M0 265 L150 205 L260 245 L400 160 L520 235 L650 190 L780 255 L900 180 L1040 250 L1180 200 L1300 255 L1440 215 V340 H0Z"/>
-                <path fill="none" stroke="#c6ff3d" stroke-width="3" stroke-dasharray="10 9" stroke-linecap="round" opacity="0.85" d="M120 300 C260 280 330 240 400 215 C470 190 520 250 610 238 C700 226 760 262 860 230 C950 200 1010 246 1110 232 C1210 218 1280 250 1400 236"/>
+                <path fill="none" stroke="#c6ff3d" stroke-width="3" stroke-dasharray="10 9" stroke-linecap="round" opacity="0.85" vector-effect="non-scaling-stroke" d="M120 300 C260 280 330 240 400 215 C470 190 520 250 610 238 C700 226 760 262 860 230 C950 200 1010 246 1110 232 C1210 218 1280 250 1400 236"/>
                 <path fill="#0f120f" d="M0 312 C200 290 320 304 480 292 C700 274 820 306 1000 296 C1180 286 1300 302 1440 292 V340 H0Z"/>
             </svg>
         </section>
 
-        <section class="features" aria-labelledby="features-title">
+        <section class="map-section" aria-labelledby="results-title">
             <div class="container">
-                <p class="kicker" data-i18n="home.featuresKicker">How it works</p>
-                <h2 id="features-title" data-i18n="home.featuresTitle">Everything for the next ride</h2>
-                <div class="features-grid">
-                    <a class="feature-card" href="prognoza.html">
-                        <span class="feature-num" aria-hidden="true">01</span>
-                        <h3 data-i18n="home.f1Title">Weather check</h3>
-                        <p data-i18n="home.f1Text">Current conditions for any town, with a tip whether it is a good day to ride.</p>
-                        <span class="feature-more" data-i18n="home.more">Open →</span>
-                    </a>
-                    <a class="feature-card" href="trasy.html">
-                        <span class="feature-num" aria-hidden="true">02</span>
-                        <h3 data-i18n="home.f2Title">Trail map</h3>
-                        <p data-i18n="home.f2Text">Public MTB trails near a town, by difficulty, with terrain and a 3-day forecast on the trail.</p>
-                        <span class="feature-more" data-i18n="home.more">Open →</span>
-                    </a>
-                    <a class="feature-card" href="profile.html">
-                        <span class="feature-num" aria-hidden="true">03</span>
-                        <h3 data-i18n="home.f3Title">Favorites</h3>
-                        <p data-i18n="home.f3Text">Save the trails you like to your profile and come back to them in one click.</p>
-                        <span class="feature-more" data-i18n="home.more">Open →</span>
-                    </a>
-                </div>
-            </div>
-        </section>
+                <p id="trail-status" class="trail-status" role="status" aria-live="polite"></p>
 
-        <section class="project-goal">
-            <div class="container">
-                <h2 data-i18n="home.goalTitle">Our Goal: Your Safety and Comfort</h2>
-                <p data-i18n="home.goalText">We created this service to help mountain bikers make informed decisions. Our goal is to provide accurate weather forecasts and trail recommendations, which helps you plan your routes and stay safe in the mountains.</p>
+                <section id="city-weather" class="city-weather" hidden aria-live="polite"></section>
+
+                <fieldset id="difficulty-filter" class="difficulty-filter" hidden>
+                    <legend data-i18n="tr.difficulty">Difficulty</legend>
+                    <label><input type="checkbox" value="easy" checked> <span class="dot lvl-easy"></span> <span data-i18n="lvl.easy">Easy</span></label>
+                    <label><input type="checkbox" value="medium" checked> <span class="dot lvl-medium"></span> <span data-i18n="lvl.medium">Medium</span></label>
+                    <label><input type="checkbox" value="hard" checked> <span class="dot lvl-hard"></span> <span data-i18n="lvl.hard">Hard</span></label>
+                    <label><input type="checkbox" value="expert" checked> <span class="dot lvl-expert"></span> <span data-i18n="lvl.expert">Expert</span></label>
+                    <label><input type="checkbox" value="unknown" checked> <span class="dot lvl-unknown"></span> <span data-i18n="lvl.unknown">Not rated</span></label>
+                </fieldset>
+
+                <div class="trail-finder">
+                    <div class="trail-map-wrap">
+                        <div id="trail-map" class="trail-map" role="region" aria-label="Map with found trails" data-i18n-aria-label="tr.mapAria"></div>
+                        <div id="trail-details" class="trail-details" hidden tabindex="-1"></div>
+                    </div>
+                    <div class="trail-results-wrap">
+                        <h3 id="results-title" class="results-title" hidden data-i18n="tr.listTitle">Trails</h3>
+                        <ul id="trail-results" class="trail-results" aria-labelledby="results-title"></ul>
+                    </div>
+                </div>
+                <p class="trail-note" data-i18n-html="tr.note">Always follow local signs and rules: trail access can change. Trail data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, weather © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+                <p class="guide-link" data-i18n-html="map.guideLink">What do S0–S5 and the colours mean? <a href="guide.html">Read the trail guide →</a></p>
             </div>
         </section>
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer" id="site-footer">
         <div class="container footer-grid">
             <div>
                 <div class="footer-logo">MTB Weather</div>
@@ -96,15 +107,19 @@
             <div>
                 <h4 data-i18n="footer.menu">Menu</h4>
                 <ul>
-                    <li><a href="index.html" data-i18n="nav.home">Home</a></li>
-                    <li><a href="prognoza.html" data-i18n="nav.forecast">Forecast</a></li>
-                    <li><a href="trasy.html" data-i18n="nav.trails">Trails</a></li>
-                    <li><a href="kontakt.html" data-i18n="nav.contact">Contact</a></li>
+                    <li><a href="index.html" data-i18n="nav.map">Map</a></li>
+                    <li><a href="guide.html" data-i18n="nav.guide">Guide</a></li>
+                    <li><a href="profile.html" data-i18n="footer.profile">My profile</a></li>
                 </ul>
             </div>
             <div>
+                <h4 data-i18n="footer.feedback">Feedback</h4>
+                <p data-i18n="footer.feedbackText">Found a bug or have an idea?</p>
+                <p><a href="https://github.com/lashchukOleg/mtb-weather-frontend/issues" target="_blank" rel="noopener" data-i18n="footer.feedbackLink">Write to us on GitHub</a></p>
+            </div>
+            <div>
                 <h4 data-i18n="footer.data">Data</h4>
-                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> and <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a>.</p>
+                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
             </div>
         </div>
         <div class="container">
@@ -112,9 +127,11 @@
         </div>
     </footer>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="i18n.js"></script>
     <script src="a11y.js"></script>
+    <script src="config.js"></script>
     <script src="account.js"></script>
-    <script src="main.js"></script>
+    <script src="trails.js"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@
     const detailsEl = document.getElementById('trail-details');
     const filterEl = document.getElementById('difficulty-filter');
     const submitBtn = form.querySelector('button[type="submit"]');
+    const cityWeatherEl = document.getElementById('city-weather');
 
     // ===== Map =====
     const map = L.map('trail-map', { scrollWheelZoom: false }).setView([50.78, 15.6], 6);
@@ -35,6 +36,7 @@
     let selectedId = null;
     let lastCity = '';
     let favoriteIds = new Set();
+    let cityWeather = null; // { place, w } for re-rendering on language change
 
     // ===== Helpers =====
     function escapeHtml(value) {
@@ -124,6 +126,7 @@
         clearMap();
         detailsEl.hidden = true;
         selectedId = null;
+        loadCityWeather(data.place);
 
         map.setView([data.place.lat, data.place.lon], data.radiusKm <= 5 ? 13 : data.radiusKm <= 10 ? 12 : 11);
         L.circleMarker([data.place.lat, data.place.lon], { radius: 7, color: '#0f120f', weight: 2, fillColor: '#c6ff3d', fillOpacity: 1 })
@@ -284,28 +287,85 @@
         }
     }
 
-    // ===== Weather on the trail (Open-Meteo, free, no key) =====
+    // ===== Weather (Open-Meteo, free, no key) =====
+    // Today is index 2 of the daily arrays (2 past days are asked for the mud check).
+    async function fetchForecast(lat, lon) {
+        const params = new URLSearchParams({
+            latitude: lat, longitude: lon,
+            current: 'temperature_2m,precipitation,weather_code,wind_speed_10m',
+            daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max',
+            past_days: '2', forecast_days: '3', timezone: 'auto', wind_speed_unit: 'kmh'
+        });
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+        if (!res.ok) throw new Error('weather ' + res.status);
+        return res.json();
+    }
+
+    function dayLabel(d, i) {
+        return i === 2 ? T('tr.today') : new Date(d.time[i]).toLocaleDateString(window.i18n.locale(), { weekday: 'short' });
+    }
+
+    function rainLast2Days(d) {
+        return (d.precipitation_sum[0] || 0) + (d.precipitation_sum[1] || 0);
+    }
+
+    // Weather in the searched town, shown above the map
+    async function loadCityWeather(place) {
+        if (!cityWeatherEl) return;
+        const token = {};
+        loadCityWeather.current = token;
+        cityWeather = null;
+        cityWeatherEl.hidden = false;
+        cityWeatherEl.innerHTML = `<p class="cw-status">${escapeHtml(T('map.cwLoading'))}</p>`;
+        try {
+            const w = await fetchForecast(place.lat, place.lon);
+            if (loadCityWeather.current !== token) return;
+            cityWeather = { place, w };
+            renderCityWeather();
+        } catch (e) {
+            if (loadCityWeather.current === token) cityWeatherEl.innerHTML = `<p class="cw-status">${escapeHtml(T('map.cwNA'))}</p>`;
+        }
+    }
+
+    function renderCityWeather() {
+        if (!cityWeather) return;
+        const { place, w } = cityWeather;
+        const c = w.current;
+        const d = w.daily;
+        const rain = rainLast2Days(d);
+        const city = place.name.split(',')[0];
+        const days = [2, 3, 4].map(i => `
+            <li>
+                <strong>${escapeHtml(dayLabel(d, i))}</strong>
+                <span class="cw-range">${Math.round(d.temperature_2m_min[i])}…${Math.round(d.temperature_2m_max[i])}°</span>
+                <span class="cw-desc">${escapeHtml(window.i18n.weather(d.weather_code[i]))}</span>
+                <span class="cw-prob">${escapeHtml(T('map.prob', { prob: d.precipitation_probability_max[i] ?? '–' }))}</span>
+            </li>`).join('');
+        cityWeatherEl.innerHTML = `
+            <div class="cw-now">
+                <p class="cw-title">${escapeHtml(T('map.cityWeather', { city }))}</p>
+                <p class="cw-temp">${Math.round(c.temperature_2m)}°C</p>
+                <p class="cw-desc">${escapeHtml(window.i18n.weather(c.weather_code))}</p>
+                <p class="cw-meta">${escapeHtml(T('map.wind', { wind: Math.round(c.wind_speed_10m) }))} · ${escapeHtml(T('map.rain48', { precip: rain.toFixed(1) }))}</p>
+            </div>
+            <ul class="cw-days">${days}</ul>
+            <p class="mtb-tip cw-tip"><strong>${T('tr.tip')}</strong> ${escapeHtml(rideAdvice(c, rain))}</p>`;
+    }
+
+    // Weather on the selected trail
     async function loadWeather(t) {
         const box = detailsEl.querySelector('#weather-box span');
         const [lat, lon] = t.center;
         try {
-            const params = new URLSearchParams({
-                latitude: lat, longitude: lon,
-                current: 'temperature_2m,precipitation,weather_code,wind_speed_10m',
-                daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max',
-                past_days: '2', forecast_days: '3', timezone: 'auto', wind_speed_unit: 'kmh'
-            });
-            const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-            if (!res.ok) throw new Error();
-            const w = await res.json();
+            const w = await fetchForecast(lat, lon);
             if (selectedId !== t.id) return;
 
             const c = w.current;
             const d = w.daily;
-            const rainLast2Days = (d.precipitation_sum[0] || 0) + (d.precipitation_sum[1] || 0);
-            const advice = rideAdvice(c, rainLast2Days);
+            const rain = rainLast2Days(d);
+            const advice = rideAdvice(c, rain);
             const days = [2, 3, 4].map(i => {
-                const label = i === 2 ? T('tr.today') : new Date(d.time[i]).toLocaleDateString(window.i18n.locale(), { weekday: 'short' });
+                const label = dayLabel(d, i);
                 const line = T('tr.dayLine', {
                     min: Math.round(d.temperature_2m_min[i]),
                     max: Math.round(d.temperature_2m_max[i]),
@@ -321,7 +381,7 @@
                     temp: Math.round(c.temperature_2m),
                     desc: window.i18n.weather(c.weather_code),
                     wind: Math.round(c.wind_speed_10m),
-                    precip: rainLast2Days.toFixed(1)
+                    precip: rain.toFixed(1)
                 }))}
                 <ul class="forecast-days">${days}</ul>
                 <p class="mtb-tip"><strong>${T('tr.tip')}</strong> ${escapeHtml(advice)}</p>`;
@@ -356,10 +416,20 @@
         } catch (e) { /* favorites are optional */ }
     }
 
+    // Links to the login page bring the user back to this trail afterwards
+    function loginLinksBackTo(el, t) {
+        const back = new URL(window.location.href);
+        back.searchParams.set('city', lastCity);
+        back.searchParams.set('trail', t.id);
+        const next = back.pathname.split('/').pop() + back.search;
+        el.querySelectorAll('a[href="auth.html"]').forEach(a => { a.href = 'auth.html?next=' + encodeURIComponent(next); });
+    }
+
     async function toggleFavorite(t) {
         const msg = detailsEl.querySelector('#fav-msg');
         if (!token()) {
             msg.innerHTML = T('tr.loginToSave');
+            loginLinksBackTo(msg, t);
             return;
         }
         const isFav = favoriteIds.has(t.id);
@@ -378,6 +448,7 @@
             if (res.status === 401) {
                 localStorage.removeItem('token');
                 msg.innerHTML = T('tr.sessionExpired');
+                loginLinksBackTo(msg, t);
                 return;
             }
             const data = await res.json();
@@ -407,6 +478,13 @@
 
     filterEl.addEventListener('change', applyFilter);
 
+    document.querySelectorAll('.quick-cities [data-city]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            cityInput.value = btn.dataset.city;
+            form.requestSubmit();
+        });
+    });
+
     // Re-render everything that was built in JavaScript when the language changes.
     document.addEventListener('mtb:langchange', () => {
         if (statusRender) setStatus(statusRender, statusIsError);
@@ -415,6 +493,7 @@
             if (layer) layer.setTooltipContent(escapeHtml(trailName(t)));
         }
         if (trails.length) applyFilter();
+        renderCityWeather();
         const selected = trails.find(t => t.id === selectedId);
         if (selected && !detailsEl.hidden) renderDetails(selected);
     });
@@ -428,7 +507,7 @@
         if (e.key === 'Escape' && !detailsEl.hidden) closeDetails();
     });
 
-    // Open from a link like trasy.html?city=Zakopane&trail=way/123 (used by the profile page)
+    // Open from a link like index.html?city=Zakopane&trail=way/123 (used by the profile page)
     loadFavorites();
     const params = new URLSearchParams(window.location.search);
     if (params.get('city')) {

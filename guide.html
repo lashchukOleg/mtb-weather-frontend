@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="title.guide">MTB Weather - Trail guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="main-header">
+        <nav class="container">
+            <a href="index.html" class="logo">MTB Weather</a>
+            <ul>
+                <li><a href="index.html" data-i18n="nav.map">Map</a></li>
+                <li><a href="guide.html" class="active" data-i18n="nav.guide">Guide</a></li>
+                <li><a href="auth.html" class="login" data-i18n="nav.login">Log in</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="page-band">
+            <div class="container">
+                <p class="kicker" data-i18n="guide.kicker">Guide</p>
+                <h1 data-i18n="guide.title">Trail guide</h1>
+                <p data-i18n="guide.text">Trail types, the difficulty scale used on the map, and what to check before you ride.</p>
+            </div>
+        </section>
+
+        <section class="trail-categories">
+            <div class="container">
+                <h2 data-i18n="tr.typesTitle">Trail Types</h2>
+                <div class="categories-grid">
+                    <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 8.5 8l4 6.5 2.5-4L22 20Z"/><path d="M8.5 8 10 5.5"/></svg></div>
+                        <h3>Enduro</h3>
+                        <p data-i18n="tr.enduro">Long trails with challenges at every step.</p>
+                    </div>
+                    <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l15 15"/><path d="M19 9v10H9"/></svg></div>
+                        <h3>Downhill</h3>
+                        <p data-i18n="tr.downhill">Fast descents for experienced cyclists.</p>
+                    </div>
+                    <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 3 10h3l-3 5h8l-3-5h3Z"/><path d="M7 15v5"/><path d="M17 7l-3 5h2.5l-3 5h7l-3-5H20Z"/><path d="M17 17v3"/></svg></div>
+                        <h3>Cross-Country</h3>
+                        <p data-i18n="tr.xc">Recreational trails through forest areas.</p>
+                    </div>
+                    <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M3 20c7 0 11-4 13-12h4v12"/></svg></div>
+                        <h3>Bike Park</h3>
+                        <p data-i18n="tr.bikepark">Professional tracks with prepared challenges.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="scale-section" aria-labelledby="scale-title">
+            <div class="container">
+                <h2 id="scale-title" data-i18n="guide.scaleTitle">Difficulty scale</h2>
+                <p class="section-lead" data-i18n="guide.scaleText"></p>
+                <ul class="scale-list">
+                    <li class="scale-item">
+                        <span class="scale-swatch lvl-easy" aria-hidden="true"></span>
+                        <div>
+                            <p class="scale-name"><strong data-i18n="lvl.easy">easy</strong> <span class="scale-code">S0 · IMBA 0–1</span></p>
+                            <p data-i18n="guide.easy"></p>
+                        </div>
+                    </li>
+                    <li class="scale-item">
+                        <span class="scale-swatch lvl-medium" aria-hidden="true"></span>
+                        <div>
+                            <p class="scale-name"><strong data-i18n="lvl.medium">medium</strong> <span class="scale-code">S1 · IMBA 2</span></p>
+                            <p data-i18n="guide.medium"></p>
+                        </div>
+                    </li>
+                    <li class="scale-item">
+                        <span class="scale-swatch lvl-hard" aria-hidden="true"></span>
+                        <div>
+                            <p class="scale-name"><strong data-i18n="lvl.hard">hard</strong> <span class="scale-code">S2 · IMBA 3</span></p>
+                            <p data-i18n="guide.hard"></p>
+                        </div>
+                    </li>
+                    <li class="scale-item">
+                        <span class="scale-swatch lvl-expert" aria-hidden="true"></span>
+                        <div>
+                            <p class="scale-name"><strong data-i18n="lvl.expert">expert</strong> <span class="scale-code">S3–S6 · IMBA 4</span></p>
+                            <p data-i18n="guide.expert"></p>
+                        </div>
+                    </li>
+                    <li class="scale-item">
+                        <span class="scale-swatch lvl-unknown" aria-hidden="true"></span>
+                        <div>
+                            <p class="scale-name"><strong data-i18n="lvl.unknown">unknown</strong></p>
+                            <p data-i18n="guide.unknown"></p>
+                        </div>
+                    </li>
+                </ul>
+                <p class="scale-note"><span class="dash-sample" aria-hidden="true"></span> <span data-i18n="guide.dashed"></span></p>
+            </div>
+        </section>
+
+        <section class="tips-section" aria-labelledby="tips-title">
+            <div class="container">
+                <h2 id="tips-title" data-i18n="guide.tipsTitle">Before you ride</h2>
+                <div class="map-info-section">
+                    <div class="info-card-modern">
+                        <div class="info-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+                        <h3 data-i18n="tr.safetyTitle">Safety Tips</h3>
+                        <ul class="info-list-modern">
+                            <li data-i18n="tr.safety1">Always check the weather forecast before leaving</li>
+                            <li data-i18n="tr.safety2">Wear full protective gear (helmet, gloves, goggles)</li>
+                            <li data-i18n="tr.safety3">Choose trails that match your skill level</li>
+                            <li data-i18n="tr.safety4">Riding with a friend is always safer</li>
+                            <li data-i18n="tr.safety5">Take care of your bike maintenance before riding</li>
+                        </ul>
+                    </div>
+
+                    <div class="info-card-modern">
+                        <div class="info-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/><path d="M9 14h6"/></svg></div>
+                        <h3 data-i18n="tr.bringTitle">What to Bring</h3>
+                        <ul class="info-list-modern">
+                            <li data-i18n="tr.bring1">Water and energy drinks</li>
+                            <li data-i18n="tr.bring2">Map and GPS or offline smartphone</li>
+                            <li data-i18n="tr.bring3">Set of tools (spoke wrench, pump, keys)</li>
+                            <li data-i18n="tr.bring4">Bandage and first aid kit</li>
+                            <li data-i18n="tr.bring5">Flashlight or headlamp (evening)</li>
+                        </ul>
+                    </div>
+
+                    <div class="info-card-modern">
+                        <div class="info-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19h10a4 4 0 0 0 0-8 6 6 0 0 0-11.6 2A3 3 0 0 0 7 19Z"/><path d="M15 3v1.5M19.5 5l-1 1M21 9.5h-1.5"/></svg></div>
+                        <h3 data-i18n="tr.weatherTitle">Check the Weather</h3>
+                        <ul class="info-list-modern">
+                            <li data-i18n="tr.weather1">Rain can make trails dangerous</li>
+                            <li data-i18n="tr.weather2">Strong wind makes riding difficult on open areas</li>
+                            <li data-i18n="tr.weather3">Low temperature requires additional clothing</li>
+                            <li data-i18n="tr.weather4">High humidity affects tire grip</li>
+                            <li data-i18n="tr.weather5">Check the forecast before every ride!</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="project-goal">
+            <div class="container">
+                <h2 data-i18n="home.goalTitle">Our Goal: Your Safety and Comfort</h2>
+                <p data-i18n="home.goalText"></p>
+            </div>
+        </section>
+
+        <section class="trails-cta">
+            <div class="container">
+                <h2 data-i18n="tr.ctaTitle">Ready for Adventure?</h2>
+                <p data-i18n="tr.ctaText"></p>
+                <a href="index.html" class="btn" data-i18n="guide.ctaBtn">Open the map</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" id="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo">MTB Weather</div>
+                <p data-i18n="footer.tagline">Weather and trails for mountain bikers, in one place.</p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.menu">Menu</h4>
+                <ul>
+                    <li><a href="index.html" data-i18n="nav.map">Map</a></li>
+                    <li><a href="guide.html" data-i18n="nav.guide">Guide</a></li>
+                    <li><a href="profile.html" data-i18n="footer.profile">My profile</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 data-i18n="footer.feedback">Feedback</h4>
+                <p data-i18n="footer.feedbackText">Found a bug or have an idea?</p>
+                <p><a href="https://github.com/lashchukOleg/mtb-weather-frontend/issues" target="_blank" rel="noopener" data-i18n="footer.feedbackLink">Write to us on GitHub</a></p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.data">Data</h4>
+                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+            </div>
+        </div>
+        <div class="container">
+            <p class="footer-bottom">© 2026 MTB Weather</p>
+        </div>
+    </footer>
+
+    <script src="i18n.js"></script>
+    <script src="a11y.js"></script>
+    <script src="config.js"></script>
+    <script src="account.js"></script>
+</body>
+</html>

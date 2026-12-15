@@ -1,3 +1,9 @@
+// Where to go after logging in: back to the page in ?next= (only our own pages), else the profile
+function afterLoginUrl() {
+    const next = new URLSearchParams(window.location.search).get('next') || '';
+    return /^(index|guide|profile)\.html(\?[^#]*)?$/.test(next) ? next : 'profile.html';
+}
+
 // Ждем загрузки всей страницы, чтобы ID точно были видны скрипту
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -5,7 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedToken = localStorage.getItem('token');
     if (savedToken) {
         console.log("🎫 Токен найден, перенаправляю в профиль...");
-        window.location.href = 'profile.html';
+        window.location.href = afterLoginUrl();
         return; // Останавливаем выполнение остального скрипта
     }
 
@@ -76,7 +82,7 @@ async function sendAuthRequest(path, data) {
                 
                 // Переход
                 console.log("Выполняю переход на profile.html");
-                window.location.href = 'profile.html'; 
+                window.location.href = afterLoginUrl(); 
             } else {
                 console.warn("Пароль верный, но сервер не прислал токен!");
                 if (status) status.innerText = tr('auth.noToken');

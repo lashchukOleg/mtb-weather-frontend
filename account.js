@@ -105,6 +105,10 @@
         if (!navList) return;
         const loginLink = navList.querySelector('a.login');
         const token = localStorage.getItem('token');
+        if (loginLink && !token) {
+            const page = location.pathname.split('/').pop() || 'index.html';
+            if (page !== 'auth.html') loginLink.href = 'auth.html?next=' + encodeURIComponent(page + location.search);
+        }
         if (!loginLink || !token) return;
         build(loginLink.closest('li'), token);
     }
