@@ -96,6 +96,7 @@
             const res = await fetch(`${API}/trails/search?${params}`);
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
+                if (data.detail) console.warn('Trail search failed:', data.detail);
                 setStatus(() => window.i18n.error(data, 'err.TRAILS_FAILED', { city }), true);
                 return;
             }
