@@ -351,6 +351,7 @@
             const res = await fetch(`${API}/favorites`, { headers: { Authorization: `Bearer ${token()}` } });
             if (!res.ok) return;
             favoriteIds = new Set((await res.json()).map(f => f.osmId));
+            if (window.mtbAccount) window.mtbAccount.setFavCount(favoriteIds.size);
             if (trails.length) applyFilter();
         } catch (e) { /* favorites are optional */ }
     }
@@ -382,6 +383,7 @@
             const data = await res.json();
             if (!res.ok) throw new Error(window.i18n.error(data, 'tr.favError'));
             favoriteIds = new Set(data.map(f => f.osmId));
+            if (window.mtbAccount) window.mtbAccount.setFavCount(favoriteIds.size);
             detailsEl.querySelector('#fav-btn').textContent = T(favoriteIds.has(t.id) ? 'tr.removeFav' : 'tr.saveFav');
             msg.textContent = T(favoriteIds.has(t.id) ? 'tr.saved' : 'tr.removed');
             applyFilter();

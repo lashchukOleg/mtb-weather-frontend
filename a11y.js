@@ -1,3 +1,6 @@
+// Header: burger menu, settings menu (gear) with language, contrast and text size,
+// and a small dropdown helper that account.js uses too.
+
 const A11Y_STORAGE_KEYS = {
   contrast: 'a11y_high_contrast',
   fontScale: 'a11y_font_scale',
@@ -9,6 +12,9 @@ const FONT_SCALE = {
   step: 0.1,
   default: 1,
 };
+
+// Must match the breakpoint in style.css
+const MOBILE_QUERY = '(max-width: 1100px)';
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -44,92 +50,170 @@ function applyFontScale(scale) {
   document.documentElement.style.setProperty('--font-scale', String(normalized));
 }
 
-function createButton({ label, title, ariaLabel, onClick, i18n = {} }) {
+// Apply saved settings as early as possible
+applyContrast(readBool(A11Y_STORAGE_KEYS.contrast, false));
+applyFontScale(readNumber(A11Y_STORAGE_KEYS.fontScale, FONT_SCALE.default));
+
+// ===== Dropdowns in the header =====
+// On desktop a toggle button opens a floating panel. In the burger menu (mobile)
+// the panels are always shown inline and the toggle buttons are hidden by CSS.
+const openDropdowns = new Set();
+
+function closeDropdown(dd, focusButton = false) {
+  dd.panel.hidden = true;
+  dd.button.setAttribute('aria-expanded', 'false');
+  openDropdowns.delete(dd);
+  if (focusButton) dd.button.focus();
+}
+
+function closeAllDropdowns(except) {
+  [...openDropdowns].forEach(dd => { if (dd !== except) closeDropdown(dd); });
+}
+
+function makeDropdown(button, panel) {
+  const dd = { button, panel };
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-controls', panel.id);
+  panel.hidden = true;
+  button.addEventListener('click', e => {
+    e.stopPropagation();
+    if (panel.hidden) {
+      closeAllDropdowns(dd);
+      panel.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      openDropdowns.add(dd);
+    } else {
+      closeDropdown(dd);
+    }
+  });
+  return dd;
+}
+
+document.addEventListener('click', e => {
+  openDropdowns.forEach(dd => {
+    if (!dd.panel.contains(e.target) && !dd.button.contains(e.target)) closeDropdown(dd);
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !openDropdowns.size) return;
+  [...openDropdowns].forEach(dd => closeDropdown(dd, true));
+});
+
+window.mtbHeader = { makeDropdown, closeAllDropdowns };
+
+// ===== Settings menu =====
+const GEAR_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>';
+
+function smallButton({ label, i18nKey, onClick }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'a11y-btn';
   button.textContent = label;
-  if (title) button.title = title;
-  if (ariaLabel) button.setAttribute('aria-label', ariaLabel);
-  // Keys for the language switcher (i18n.js)
-  if (i18n.label) button.dataset.i18n = i18n.label;
-  if (i18n.title) button.dataset.i18nTitle = i18n.title;
-  if (i18n.aria) button.dataset.i18nAriaLabel = i18n.aria;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  if (i18nKey) {
+    button.dataset.i18nTitle = i18nKey;
+    button.dataset.i18nAriaLabel = i18nKey;
+  }
   button.addEventListener('click', onClick);
   return button;
 }
 
-function ensureA11yControls() {
-  const navList = document.querySelector('.main-header nav ul');
-  if (!navList) return;
-  if (navList.querySelector('.a11y-controls')) return;
+function settingRow(labelKey, labelText, control, labelId) {
+  const row = document.createElement('div');
+  row.className = 'setting-row';
+  const label = document.createElement('span');
+  label.className = 'setting-label';
+  label.dataset.i18n = labelKey;
+  label.textContent = labelText;
+  if (labelId) label.id = labelId;
+  row.append(label, control);
+  return row;
+}
 
-  const li = document.createElement('li');
-  const controls = document.createElement('div');
-  controls.className = 'a11y-controls';
+function ensureSettingsMenu() {
+  const navList = document.querySelector('.main-header nav ul');
+  if (!navList || navList.querySelector('.nav-settings')) return;
 
   let contrastEnabled = readBool(A11Y_STORAGE_KEYS.contrast, false);
   let fontScale = readNumber(A11Y_STORAGE_KEYS.fontScale, FONT_SCALE.default);
 
-  applyContrast(contrastEnabled);
-  applyFontScale(fontScale);
+  const li = document.createElement('li');
+  li.className = 'nav-settings';
 
-  const contrastButton = createButton({
-    label: 'Contrast',
-    title: 'High contrast mode',
-    ariaLabel: 'Toggle high contrast mode',
-    i18n: { label: 'a11y.contrast', title: 'a11y.contrastTitle', aria: 'a11y.contrastAria' },
-    onClick: () => {
-      contrastEnabled = !contrastEnabled;
-      writeBool(A11Y_STORAGE_KEYS.contrast, contrastEnabled);
-      applyContrast(contrastEnabled);
-      contrastButton.setAttribute('aria-pressed', contrastEnabled ? 'true' : 'false');
-    },
-  });
-  contrastButton.setAttribute('aria-pressed', contrastEnabled ? 'true' : 'false');
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'icon-btn settings-toggle';
+  toggle.innerHTML = GEAR_SVG;
+  toggle.title = 'Settings';
+  toggle.setAttribute('aria-label', 'Settings');
+  toggle.dataset.i18nTitle = 'set.title';
+  toggle.dataset.i18nAriaLabel = 'set.title';
 
-  const decreaseButton = createButton({
-    label: 'A-',
-    title: 'Decrease text size',
-    ariaLabel: 'Decrease text size',
-    i18n: { title: 'a11y.smaller', aria: 'a11y.smaller' },
-    onClick: () => {
-      fontScale = clamp(Number((fontScale - FONT_SCALE.step).toFixed(2)), FONT_SCALE.min, FONT_SCALE.max);
-      writeNumber(A11Y_STORAGE_KEYS.fontScale, fontScale);
-      applyFontScale(fontScale);
-    },
-  });
+  const panel = document.createElement('div');
+  panel.className = 'dropdown settings-panel';
+  panel.id = 'settings-panel';
 
-  const resetButton = createButton({
-    label: 'A',
-    title: 'Reset text size',
-    ariaLabel: 'Reset text size',
-    i18n: { title: 'a11y.reset', aria: 'a11y.reset' },
-    onClick: () => {
-      fontScale = FONT_SCALE.default;
-      writeNumber(A11Y_STORAGE_KEYS.fontScale, fontScale);
-      applyFontScale(fontScale);
-    },
-  });
+  const title = document.createElement('p');
+  title.className = 'dropdown-title';
+  title.dataset.i18n = 'set.title';
+  title.textContent = 'Settings';
 
-  const increaseButton = createButton({
-    label: 'A+',
-    title: 'Increase text size',
-    ariaLabel: 'Increase text size',
-    i18n: { title: 'a11y.bigger', aria: 'a11y.bigger' },
-    onClick: () => {
-      fontScale = clamp(Number((fontScale + FONT_SCALE.step).toFixed(2)), FONT_SCALE.min, FONT_SCALE.max);
-      writeNumber(A11Y_STORAGE_KEYS.fontScale, fontScale);
-      applyFontScale(fontScale);
-    },
+  // Language: i18n.js puts its EN/PL buttons into this slot
+  const langSlot = document.createElement('div');
+  langSlot.className = 'settings-lang';
+  const oldLang = navList.querySelector('.lang-switch');
+  if (oldLang) {
+    const oldLi = oldLang.closest('li');
+    langSlot.appendChild(oldLang);
+    if (oldLi && !oldLi.children.length) oldLi.remove();
+  }
+
+  // Contrast: a switch
+  const contrastSwitch = document.createElement('button');
+  contrastSwitch.type = 'button';
+  contrastSwitch.className = 'switch';
+  contrastSwitch.setAttribute('role', 'switch');
+  contrastSwitch.setAttribute('aria-labelledby', 'set-contrast-label');
+  contrastSwitch.setAttribute('aria-checked', String(contrastEnabled));
+  contrastSwitch.innerHTML = '<span class="switch-knob"></span>';
+  contrastSwitch.addEventListener('click', () => {
+    contrastEnabled = !contrastEnabled;
+    writeBool(A11Y_STORAGE_KEYS.contrast, contrastEnabled);
+    applyContrast(contrastEnabled);
+    contrastSwitch.setAttribute('aria-checked', String(contrastEnabled));
   });
 
-  controls.append(contrastButton, decreaseButton, resetButton, increaseButton);
-  li.appendChild(controls);
+  // Text size
+  const sizeGroup = document.createElement('div');
+  sizeGroup.className = 'a11y-controls';
+  sizeGroup.setAttribute('role', 'group');
+  sizeGroup.setAttribute('aria-labelledby', 'set-size-label');
+  const setScale = next => {
+    fontScale = clamp(Number(next.toFixed(2)), FONT_SCALE.min, FONT_SCALE.max);
+    writeNumber(A11Y_STORAGE_KEYS.fontScale, fontScale);
+    applyFontScale(fontScale);
+  };
+  sizeGroup.append(
+    smallButton({ label: 'A-', i18nKey: 'a11y.smaller', onClick: () => setScale(fontScale - FONT_SCALE.step) }),
+    smallButton({ label: 'A', i18nKey: 'a11y.reset', onClick: () => setScale(FONT_SCALE.default) }),
+    smallButton({ label: 'A+', i18nKey: 'a11y.bigger', onClick: () => setScale(fontScale + FONT_SCALE.step) }),
+  );
+
+  panel.append(
+    title,
+    settingRow('set.language', 'Language', langSlot),
+    settingRow('set.contrast', 'High contrast', contrastSwitch, 'set-contrast-label'),
+    settingRow('set.textSize', 'Text size', sizeGroup, 'set-size-label'),
+  );
+  li.append(toggle, panel);
   navList.appendChild(li);
+  makeDropdown(toggle, panel);
   if (window.i18n) window.i18n.apply(li);
 }
 
+// ===== Burger menu =====
 function ensureResponsiveNav() {
   const header = document.querySelector('.main-header');
   if (!header) return;
@@ -157,7 +241,7 @@ function ensureResponsiveNav() {
   }
 
   function isMobileLayout() {
-    return window.matchMedia('(max-width: 1100px)').matches;
+    return window.matchMedia(MOBILE_QUERY).matches;
   }
 
   function setOpen(open) {
@@ -177,6 +261,7 @@ function ensureResponsiveNav() {
 
   window.addEventListener('resize', () => {
     if (!isMobileLayout()) setOpen(false);
+    else closeAllDropdowns();
   });
 
   setOpen(false);
@@ -185,7 +270,8 @@ function ensureResponsiveNav() {
 document.addEventListener('DOMContentLoaded', () => {
   try {
     ensureResponsiveNav();
-    ensureA11yControls();
-  } catch (_) {
+    ensureSettingsMenu();
+  } catch (err) {
+    console.error('Header setup failed', err);
   }
 });

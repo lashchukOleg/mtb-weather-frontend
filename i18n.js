@@ -22,6 +22,16 @@
             'a11y.smaller': 'Decrease text size',
             'a11y.reset': 'Reset text size',
             'a11y.bigger': 'Increase text size',
+            "set.title": "Settings",
+            "set.language": "Language",
+            "set.contrast": "High contrast",
+            "set.textSize": "Text size",
+            "acc.menu": "Account menu",
+            "acc.signedIn": "Signed in as",
+            "acc.profile": "My profile",
+            "acc.favorites": "Favorite trails",
+            "acc.logout": "Log out",
+            "acc.loading": "Loading…",
 
             // Page titles
             'title.home': 'MTB Weather - Home',
@@ -246,6 +256,16 @@
             'a11y.smaller': 'Zmniejsz tekst',
             'a11y.reset': 'Domyślny rozmiar tekstu',
             'a11y.bigger': 'Powiększ tekst',
+            "set.title": "Ustawienia",
+            "set.language": "Język",
+            "set.contrast": "Wysoki kontrast",
+            "set.textSize": "Rozmiar tekstu",
+            "acc.menu": "Menu konta",
+            "acc.signedIn": "Zalogowano jako",
+            "acc.profile": "Mój profil",
+            "acc.favorites": "Ulubione trasy",
+            "acc.logout": "Wyloguj się",
+            "acc.loading": "Ładowanie…",
 
             'title.home': 'MTB Weather - Strona główna',
             'title.forecast': 'MTB Weather - Prognoza pogody',
@@ -529,9 +549,12 @@
     }
 
     function addSwitcher() {
+        if (document.querySelector('.lang-switch')) return;
+        // The settings menu (a11y.js) has a slot for the buttons; fall back to the nav
+        const slot = document.querySelector('.settings-lang');
         const navList = document.querySelector('.main-header nav ul');
-        if (!navList || navList.querySelector('.lang-switch')) return;
-        const li = document.createElement('li');
+        if (!slot && !navList) return;
+        const li = slot || document.createElement('li');
         const group = document.createElement('div');
         group.className = 'lang-switch';
         group.setAttribute('role', 'group');
@@ -548,7 +571,7 @@
             group.appendChild(btn);
         }
         li.appendChild(group);
-        navList.appendChild(li);
+        if (!slot) navList.appendChild(li);
         apply(li);
         updateSwitcher();
     }
