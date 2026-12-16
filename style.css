@@ -719,6 +719,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     cursor: pointer;
 }
 .tf-reset[hidden] { display: none; }
+.tf-areas { display: inline-flex; align-items: center; gap: 0.45rem; margin-left: auto; }
+.tf-areas[hidden] { display: none; }
+.area-swatch { width: 22px; height: 14px; border: 2px dashed #c6ff3d; border-radius: 3px; background: rgba(198, 255, 61, 0.12); flex-shrink: 0; }
 .tf-reset:hover { border-color: var(--accent); color: var(--accent); }
 .trail-empty-actions { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 0.6rem; }
 @media (max-width: 600px) {

@@ -25,6 +25,8 @@
     const filterBar = document.getElementById('tf-bar');
     const shownEl = document.getElementById('tf-shown');
     const resetBtn = document.getElementById('tf-reset');
+    const areasNote = document.getElementById('tf-areas');
+    const areasText = document.getElementById('tf-areas-text');
     const submitBtn = form.querySelector('button[type="submit"]');
     const cityWeatherEl = document.getElementById('city-weather');
 
@@ -38,6 +40,7 @@
 
     let trails = [];
     let layers = new Map(); // trail id -> Leaflet layer
+    let areaLayers = []; // [{ area, layer }] bike parks and trail centres
     let selectedId = null;
     let lastCity = '';
     let favoriteIds = new Set();
@@ -82,6 +85,12 @@
 
     function trailName(t) {
         return t.unnamedIndex ? T('tr.unnamed', { kind: kindLabel(t), n: t.unnamedIndex }) : t.name;
+    }
+
+    function disciplineSource(t) {
+        const d = t.discipline;
+        if (d.by === 'area') return d.area ? T('disc.by.area', { area: d.area }) : T('disc.by.areaNoName');
+        return T(`disc.by.${d.by}`);
     }
 
     function disciplineLabel(t) {
@@ -328,6 +337,7 @@
         filtersEl.hidden = false;
         resultsTitle.hidden = false;
 
+        drawAreas(data.areas || []);
         for (const t of data.trails) {
             const layer = L.polyline(t.lines, {
                 color: LEVEL_COLORS[t.difficulty.level] || LEVEL_COLORS.unknown,
@@ -346,6 +356,30 @@
     function clearMap() {
         map.eachLayer(l => { if (!(l instanceof L.TileLayer)) map.removeLayer(l); });
         layers = new Map();
+        areaLayers = [];
+        areasNote.hidden = true;
+    }
+
+    // Bike parks and trail centres as dashed outlines under the trails
+    function areaLabel(a) {
+        return `${a.name || T('area.noName')} · ${T(`disc.${a.discipline}`)}`;
+    }
+
+    function drawAreas(areas) {
+        for (const area of areas) {
+            const layer = L.polygon(area.polygons, {
+                color: '#c6ff3d', weight: 2, dashArray: '6 5', fillColor: '#c6ff3d', fillOpacity: 0.08
+            });
+            layer.bindTooltip(escapeHtml(areaLabel(area)), { sticky: true });
+            layer.addTo(map);
+            areaLayers.push({ area, layer });
+        }
+        renderAreasNote();
+    }
+
+    function renderAreasNote() {
+        areasNote.hidden = !areaLayers.length;
+        areasText.textContent = T('area.legend', { n: areaLayers.length });
     }
 
     function applyFilter() {
@@ -416,7 +450,7 @@
                 <span class="tag lvl-bg-${escapeHtml(t.difficulty.level)}">${escapeHtml(difficultyLabel(t))}</span>
                 <span class="tag">${escapeHtml(kindLabel(t))}</span>
                 <span class="tag">${t.lengthKm} km</span>
-                ${t.discipline ? `<span class="tag">${escapeHtml(disciplineLabel(t))} <small>(${escapeHtml(T(`disc.by.${t.discipline.by}`))})</small></span>` : ''}
+                ${t.discipline ? `<span class="tag">${escapeHtml(disciplineLabel(t))} <small>(${escapeHtml(disciplineSource(t))})</small></span>` : ''}
                 ${t.surface ? `<span class="tag">${escapeHtml(T('tr.surface', { surface: window.i18n.surface(t.surface) }))}</span>` : ''}
             </p>
             ${t.description ? `<p class="details-desc">${escapeHtml(t.description)}</p>` : ''}
@@ -718,6 +752,8 @@
             const layer = layers.get(t.id);
             if (layer) layer.setTooltipContent(escapeHtml(trailName(t)));
         }
+        for (const { area, layer } of areaLayers) layer.setTooltipContent(escapeHtml(areaLabel(area)));
+        renderAreasNote();
         if (trails.length) applyFilter();
         renderCityWeather();
         const selected = trails.find(t => t.id === selectedId);
