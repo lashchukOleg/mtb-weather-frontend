@@ -19,6 +19,8 @@
     const resultsEl = document.getElementById('trail-results');
     const resultsTitle = document.getElementById('results-title');
     const detailsEl = document.getElementById('trail-details');
+    const sideEl = document.getElementById('trail-side');
+    let listScroll = 0; // list position to come back to from the details
     const filterEl = document.getElementById('difficulty-filter');
     const submitBtn = form.querySelector('button[type="submit"]');
     const cityWeatherEl = document.getElementById('city-weather');
@@ -124,7 +126,7 @@
 
     function showResults(data) {
         clearMap();
-        detailsEl.hidden = true;
+        hideDetails();
         selectedId = null;
         loadCityWeather(data.place);
 
@@ -206,7 +208,16 @@
         }
         applyFilter();
         renderDetails(t);
-        if (scrollToMap) document.getElementById('trail-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (scrollToMap) scrollMapIntoView();
+    }
+
+    // Put the top of the map just under the sticky header, unless it is already in view
+    function scrollMapIntoView() {
+        const header = document.querySelector('.main-header');
+        const offset = (header ? header.offsetHeight : 0) + 12;
+        const top = document.getElementById('trail-map').getBoundingClientRect().top;
+        if (top >= offset && top < window.innerHeight * 0.25) return;
+        window.scrollTo({ top: window.scrollY + top - offset, behavior: 'smooth' });
     }
 
     function renderDetails(t) {
@@ -216,7 +227,7 @@
         const isFav = favoriteIds.has(t.id);
 
         detailsEl.innerHTML = `
-            <button type="button" class="details-close" aria-label="${escapeHtml(T('tr.close'))}">×</button>
+            <button type="button" class="details-close">← ${escapeHtml(T('tr.backToList'))}</button>
             <h3>${escapeHtml(trailName(t))}</h3>
             <p class="details-tags">
                 <span class="tag lvl-bg-${escapeHtml(t.difficulty.level)}">${escapeHtml(difficultyLabel(t))}</span>
@@ -234,7 +245,10 @@
                 ${website ? `<a class="btn btn-small btn-outline" href="${escapeHtml(website)}" target="_blank" rel="noopener">${T('tr.website')}</a>` : ''}
             </div>
             <p class="details-fav-msg" id="fav-msg" role="status" aria-live="polite"></p>`;
+        if (detailsEl.hidden) listScroll = resultsEl.scrollTop;
         detailsEl.hidden = false;
+        sideEl.classList.add('show-details');
+        detailsEl.scrollTop = 0;
 
         detailsEl.querySelector('.details-close').addEventListener('click', closeDetails);
         detailsEl.querySelector('#fav-btn').addEventListener('click', () => toggleFavorite(t));
@@ -243,17 +257,26 @@
         loadWeather(t);
     }
 
+    function hideDetails() {
+        detailsEl.hidden = true;
+        sideEl.classList.remove('show-details');
+    }
+
     function closeDetails() {
         const id = selectedId;
-        detailsEl.hidden = true;
+        hideDetails();
         selectedId = null;
         for (const [lid, layer] of layers) {
             const tr = trails.find(x => x.id === lid);
             layer.setStyle({ weight: tr.official ? 5 : 4, opacity: 0.85 });
         }
         applyFilter();
+        resultsEl.scrollTop = listScroll;
         const btn = resultsEl.querySelector(`[data-id="${CSS.escape(id || '')}"]`);
-        if (btn) btn.focus();
+        if (btn) {
+            btn.focus({ preventScroll: true });
+            btn.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     // ===== Terrain from elevation (Open-Meteo, free, no key) =====

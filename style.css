@@ -645,15 +645,18 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .lvl-expert { background: #111; box-shadow: 0 0 0 1.5px #d9d9d9; }
 .lvl-unknown { background: #868e96; }
 
+/* the map section is wider than the rest of the page */
+.map-section .container { max-width: 1480px; }
 .trail-finder {
+    --map-h: clamp(520px, calc(100vh - 140px), 860px);
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
     gap: 1.2rem;
     align-items: start;
 }
 .trail-map-wrap { position: relative; }
 .trail-map {
-    height: 580px;
+    height: var(--map-h);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
@@ -666,37 +669,40 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .leaflet-bar a { background: var(--surface); color: var(--text); border-bottom-color: var(--line); }
 .leaflet-bar a:hover { background: var(--surface-2); color: var(--accent); }
 
+/* right column: the list, or the selected trail in its place */
+.trail-results-wrap { display: flex; flex-direction: column; max-height: var(--map-h); min-height: 0; }
+.trail-results-wrap.show-details .results-title,
+.trail-results-wrap.show-details .trail-results { display: none; }
 .trail-details {
-    position: absolute;
-    right: 12px;
-    bottom: 30px; /* leaves the map attribution line visible */
-    width: min(420px, calc(100% - 24px));
-    max-height: calc(100% - 42px);
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    padding: 1.2rem 1.2rem 1rem;
-    background: rgba(26, 31, 26, 0.97);
+    padding: 1rem 1.2rem 1.1rem;
+    background: var(--surface);
     border: 1px solid var(--line-strong);
+    border-top: 3px solid var(--accent);
     border-radius: var(--radius);
-    box-shadow: var(--shadow);
     font-size: 0.95rem;
-    z-index: 500;
+    scrollbar-color: var(--line-strong) transparent;
 }
-.trail-details h3 { margin: 0 2.2rem 0.7rem 0; font-size: 1.3rem; text-transform: none; letter-spacing: 0.01em; }
+.trail-details[hidden] { display: none; }
+.trail-details h3 { margin: 0 0 0.7rem; font-size: 1.35rem; text-transform: none; letter-spacing: 0.01em; }
 .details-close {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 36px;
-    height: 36px;
-    font-size: 1.6rem;
-    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.8rem -6px;
+    padding: 6px 8px;
+    font: 500 0.95rem/1.2 var(--font-head);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--muted);
     background: transparent;
     border: 0;
-    border-radius: 8px;
+    border-radius: 6px;
     cursor: pointer;
 }
-.details-close:hover, .details-close:focus-visible { background: var(--surface-2); color: var(--text); }
+.details-close:hover, .details-close:focus-visible { background: var(--surface-2); color: var(--accent); }
 .details-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; }
 .tag {
     padding: 2px 10px;
@@ -727,7 +733,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    max-height: 580px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding-right: 4px;
     scrollbar-color: var(--line-strong) transparent;
@@ -907,7 +914,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 @media (max-width: 1024px) {
     .trail-search { grid-template-columns: 1fr 1fr; }
     .trail-finder { grid-template-columns: 1fr; }
-    .trail-results { max-height: none; }
+    .trail-finder { --map-h: clamp(420px, 70vh, 640px); }
+    .trail-results-wrap { max-height: none; }
+    .trail-results { max-height: 520px; }
     .project-goal .container { grid-template-columns: 1fr; gap: 0.5rem; }
     .map-info-section { grid-template-columns: 1fr; }
     .city-weather { grid-template-columns: 1fr 1fr; }
@@ -920,8 +929,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 }
 @media (max-width: 600px) {
     .trail-search { grid-template-columns: 1fr; }
-    .trail-map { height: 420px; }
-    .trail-details { position: static; width: 100%; max-height: none; margin-top: 0.8rem; }
+    .trail-finder { --map-h: 62vh; }
     .map-hero { --ridges-h: 80px; }
     .city-weather { grid-template-columns: 1fr; }
     .city-weather .cw-days { grid-row: auto; }
