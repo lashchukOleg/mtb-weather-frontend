@@ -21,7 +21,10 @@
     const detailsEl = document.getElementById('trail-details');
     const sideEl = document.getElementById('trail-side');
     let listScroll = 0; // list position to come back to from the details
-    const filterEl = document.getElementById('difficulty-filter');
+    const filtersEl = document.getElementById('trail-filters');
+    const filterBar = document.getElementById('tf-bar');
+    const shownEl = document.getElementById('tf-shown');
+    const resetBtn = document.getElementById('tf-reset');
     const submitBtn = form.querySelector('button[type="submit"]');
     const cityWeatherEl = document.getElementById('city-weather');
 
@@ -39,6 +42,8 @@
     let lastCity = '';
     let favoriteIds = new Set();
     let cityWeather = null; // { place, w } for re-rendering on language change
+    let lastMode = 'official'; // search mode of the shown results
+    let lastRadius = 10;
 
     // ===== Helpers =====
     function escapeHtml(value) {
@@ -79,8 +84,178 @@
         return t.unnamedIndex ? T('tr.unnamed', { kind: kindLabel(t), n: t.unnamedIndex }) : t.name;
     }
 
-    function activeLevels() {
-        return new Set([...filterEl.querySelectorAll('input:checked')].map(i => i.value));
+    function disciplineLabel(t) {
+        return t.discipline ? T(`disc.${t.discipline.code}`) : '';
+    }
+
+    // ===== Filters =====
+    // Each group keeps the options the user ticked. An empty group means "all".
+    // Groups combine with AND, options inside one group with OR.
+    const KIND_GROUP = { official: 'official', mtb: 'mtb', path: 'path', bridleway: 'path', other: 'path', track: 'track', cycleway: 'track' };
+    const FILTER_GROUPS = [
+        {
+            key: 'level', title: 'tr.difficulty', options: ['easy', 'medium', 'hard', 'expert', 'unknown'],
+            label: v => T(`lvl.${v}`), dot: v => `lvl-${v}`, value: t => t.difficulty.level
+        },
+        {
+            key: 'kind', title: 'tf.kind', options: ['official', 'mtb', 'path', 'track'],
+            label: v => T(`tf.kind.${v}`), value: t => KIND_GROUP[t.kindCode] || 'path'
+        },
+        {
+            key: 'len', title: 'tf.len', options: ['short', 'mid', 'long'],
+            label: v => T(`tf.len.${v}`), value: t => t.lengthKm < 5 ? 'short' : t.lengthKm <= 20 ? 'mid' : 'long'
+        },
+        {
+            key: 'disc', title: 'tf.disc', options: ['downhill', 'enduro', 'xc', 'bikepark', 'none'],
+            label: v => T(`disc.${v}`), value: t => (t.discipline && t.discipline.code) || 'none'
+        }
+    ];
+    const selected = Object.fromEntries(FILTER_GROUPS.map(g => [g.key, new Set()]));
+    const CHEVRON = '<svg class="tf-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    const makeDropdown = (window.mtbHeader && window.mtbHeader.makeDropdown) || ((button, panel) => {
+        panel.hidden = true;
+        button.addEventListener('click', () => { panel.hidden = !panel.hidden; });
+    });
+
+    function buildFilterBar() {
+        filterBar.innerHTML = FILTER_GROUPS.map(g => `
+            <div class="tf-group" data-group="${g.key}">
+                <button type="button" class="tf-btn" id="tf-btn-${g.key}">
+                    <span class="tf-name"></span><span class="tf-value"></span>${CHEVRON}
+                </button>
+                <div class="tf-panel" id="tf-panel-${g.key}" role="group" aria-labelledby="tf-title-${g.key}">
+                    <div class="tf-panel-head">
+                        <strong class="tf-panel-title" id="tf-title-${g.key}"></strong>
+                        <button type="button" class="tf-link tf-clear-group"></button>
+                    </div>
+                    ${g.options.map(v => `
+                    <label class="tf-opt" data-value="${v}">
+                        <input type="checkbox" value="${v}">
+                        ${g.dot ? `<span class="dot ${g.dot(v)}" aria-hidden="true"></span>` : ''}
+                        <span class="tf-opt-label"></span>
+                        <span class="tf-n"></span>
+                    </label>`).join('')}
+                    <p class="tf-note" hidden></p>
+                </div>
+            </div>`).join('');
+        for (const box of filterBar.querySelectorAll('.tf-group')) {
+            makeDropdown(box.querySelector('.tf-btn'), box.querySelector('.tf-panel'));
+        }
+    }
+
+    function passes(t, skipKey) {
+        return FILTER_GROUPS.every(g => g.key === skipKey || !selected[g.key].size || selected[g.key].has(g.value(t)));
+    }
+
+    function anyFilter() {
+        return FILTER_GROUPS.some(g => selected[g.key].size > 0);
+    }
+
+    function filterNote(key) {
+        if (key === 'kind' && lastMode === 'official') {
+            return `${escapeHtml(T('tf.kindHint'))} <button type="button" class="tf-link" data-act="mode-all">${escapeHtml(T('tf.kindHintBtn'))}</button>`;
+        }
+        if (key === 'disc') return T('tf.discNote'); // trusted text from i18n.js, has a link
+        return '';
+    }
+
+    // Button texts, option labels and counts. Each count says how many trails the option
+    // would show together with the other groups' filters.
+    function updateFilterUi(visibleCount) {
+        for (const g of FILTER_GROUPS) {
+            const box = filterBar.querySelector(`[data-group="${g.key}"]`);
+            const sel = selected[g.key];
+            const picked = g.options.filter(v => sel.has(v));
+            box.querySelector('.tf-name').textContent = T(g.title);
+            box.querySelector('.tf-panel-title').textContent = T(g.title);
+            box.querySelector('.tf-value').textContent = !picked.length ? T('tf.any')
+                : picked.length === 1 ? g.label(picked[0]) : T('tf.nSelected', { n: picked.length });
+            box.classList.toggle('is-active', picked.length > 0);
+            const clear = box.querySelector('.tf-clear-group');
+            clear.textContent = T('tf.clearGroup');
+            clear.hidden = !picked.length;
+
+            const others = trails.filter(t => passes(t, g.key));
+            for (const opt of box.querySelectorAll('.tf-opt')) {
+                const v = opt.dataset.value;
+                const n = others.filter(t => g.value(t) === v).length;
+                opt.hidden = !sel.has(v) && !trails.some(t => g.value(t) === v);
+                opt.classList.toggle('is-zero', n === 0);
+                opt.querySelector('input').checked = sel.has(v);
+                opt.querySelector('.tf-opt-label').textContent = g.label(v);
+                opt.querySelector('.tf-n').textContent = n;
+            }
+            // Only replace the note when it changes, so a click on its button is not lost.
+            const note = filterNote(g.key);
+            const noteEl = box.querySelector('.tf-note');
+            if (noteEl.dataset.src !== note) {
+                noteEl.innerHTML = note;
+                noteEl.dataset.src = note;
+            }
+            noteEl.hidden = !note;
+        }
+        shownEl.textContent = T('tf.shown', { shown: visibleCount, total: trails.length });
+        resetBtn.hidden = !anyFilter();
+    }
+
+    // Filters live in the address too (index.html?disc=downhill&kind=mtb), so a link can preset them.
+    function readFilterParams(params) {
+        for (const g of FILTER_GROUPS) {
+            const values = (params.get(g.key) || '').split(',').filter(v => g.options.includes(v));
+            selected[g.key] = new Set(values);
+        }
+    }
+
+    function writeFilterParams() {
+        const url = new URL(window.location.href);
+        for (const g of FILTER_GROUPS) {
+            const picked = g.options.filter(v => selected[g.key].has(v));
+            if (picked.length) url.searchParams.set(g.key, picked.join(','));
+            else url.searchParams.delete(g.key);
+        }
+        history.replaceState(null, '', url.pathname + url.search.replace(/%2C/gi, ',') + url.hash);
+    }
+
+    function presetSummary() {
+        return FILTER_GROUPS.filter(g => selected[g.key].size)
+            .map(g => `${T(g.title)}: ${g.options.filter(v => selected[g.key].has(v)).map(g.label).join(', ')}`)
+            .join('; ');
+    }
+
+    // Nothing passes the filters: offer to clear them or to search a wider area.
+    function emptyListHtml() {
+        const wider = nextRadius();
+        return `<li class="trail-empty">${escapeHtml(T('tr.noMatch'))}
+            <span class="trail-empty-actions">
+                <button type="button" class="tf-link" data-act="reset">${escapeHtml(T('tf.reset'))}</button>
+                ${wider ? `<button type="button" class="tf-link" data-act="wider">${escapeHtml(T('tf.wider', { radius: wider }))}</button>` : ''}
+            </span></li>`;
+    }
+
+    function nextRadius() {
+        const values = [...radiusInput.options].map(o => o.value);
+        return values[values.indexOf(String(lastRadius)) + 1] || null;
+    }
+
+    function filtersChanged() {
+        writeFilterParams();
+        if (!trails.length) return;
+        applyFilter();
+        fitToVisible();
+    }
+
+    // Zoom the map to the trails the filters show, so a few short lines are easy to find.
+    function fitToVisible() {
+        const visible = trails.filter(t => passes(t)).map(t => layers.get(t.id)).filter(Boolean);
+        if (!visible.length) return;
+        const bounds = L.latLngBounds([]);
+        for (const layer of visible) bounds.extend(layer.getBounds());
+        if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    }
+
+    function resetFilters() {
+        for (const g of FILTER_GROUPS) selected[g.key].clear();
+        filtersChanged();
     }
 
     function token() {
@@ -106,10 +281,14 @@
             }
 
             trails = data.trails;
+            lastMode = data.mode;
+            lastRadius = data.radiusKm;
             showResults(data);
             const url = new URL(window.location.href);
             url.searchParams.set('city', city);
-            history.replaceState(null, '', url);
+            if (data.mode === 'all') url.searchParams.set('mode', 'all'); else url.searchParams.delete('mode');
+            if (String(data.radiusKm) !== '10') url.searchParams.set('radius', data.radiusKm); else url.searchParams.delete('radius');
+            history.replaceState(null, '', url.pathname + url.search.replace(/%2C/gi, ',') + url.hash);
 
             if (focusId) {
                 const t = trails.find(x => x.id === focusId);
@@ -140,13 +319,13 @@
             setStatus(() => T(data.mode === 'official' ? 'tr.noneOfficial' : 'tr.noneAll', vars));
             resultsTitle.hidden = true;
             resultsEl.innerHTML = '';
-            filterEl.hidden = true;
+            filtersEl.hidden = true;
             return;
         }
 
         const vars = { total: data.total, count: data.count, radius: data.radiusKm, place: data.place.name };
         setStatus(() => T(data.total > data.count ? 'tr.foundMore' : 'tr.found', vars));
-        filterEl.hidden = false;
+        filtersEl.hidden = false;
         resultsTitle.hidden = false;
 
         for (const t of data.trails) {
@@ -161,6 +340,7 @@
             layers.set(t.id, layer);
         }
         applyFilter();
+        if (anyFilter()) fitToVisible();
     }
 
     function clearMap() {
@@ -169,12 +349,14 @@
     }
 
     function applyFilter() {
-        const levels = activeLevels();
-        const visible = trails.filter(t => levels.has(t.difficulty.level));
+        const visible = trails.filter(t => passes(t));
+        const visibleIds = new Set(visible.map(t => t.id));
 
         for (const t of trails) {
             const layer = layers.get(t.id);
-            if (levels.has(t.difficulty.level)) layer.addTo(map); else map.removeLayer(layer);
+            if (!layer) continue;
+            // the open trail stays on the map even if the filters hide it from the list
+            if (visibleIds.has(t.id) || t.id === selectedId) layer.addTo(map); else map.removeLayer(layer);
         }
 
         resultsEl.innerHTML = visible.map(t => `
@@ -183,11 +365,12 @@
                     <span class="dot lvl-${escapeHtml(t.difficulty.level)}" aria-hidden="true"></span>
                     <span class="trail-item-body">
                         <strong>${escapeHtml(trailName(t))}</strong>
-                        <span class="trail-item-meta">${escapeHtml(kindLabel(t))} · ${t.lengthKm} km · ${escapeHtml(difficultyLabel(t))}</span>
+                        <span class="trail-item-meta">${escapeHtml(kindLabel(t))} · ${t.lengthKm} km · ${escapeHtml(difficultyLabel(t))}${t.discipline && t.discipline.by !== 'route' ? ` · ${escapeHtml(disciplineLabel(t))}` : ''}</span>
                     </span>
                     ${favoriteIds.has(t.id) ? `<span class="fav-mark" title="${escapeHtml(T('tr.inFav'))}" aria-label="${escapeHtml(T('tr.inFav'))}">★</span>` : ''}
                 </button>
-            </li>`).join('') || `<li class="trail-empty">${escapeHtml(T('tr.noMatch'))}</li>`;
+            </li>`).join('') || emptyListHtml();
+        updateFilterUi(visible.length);
     }
 
     // ===== Trail details =====
@@ -233,6 +416,7 @@
                 <span class="tag lvl-bg-${escapeHtml(t.difficulty.level)}">${escapeHtml(difficultyLabel(t))}</span>
                 <span class="tag">${escapeHtml(kindLabel(t))}</span>
                 <span class="tag">${t.lengthKm} km</span>
+                ${t.discipline ? `<span class="tag">${escapeHtml(disciplineLabel(t))} <small>(${escapeHtml(T(`disc.by.${t.discipline.by}`))})</small></span>` : ''}
                 ${t.surface ? `<span class="tag">${escapeHtml(T('tr.surface', { surface: window.i18n.surface(t.surface) }))}</span>` : ''}
             </p>
             ${t.description ? `<p class="details-desc">${escapeHtml(t.description)}</p>` : ''}
@@ -499,7 +683,26 @@
         search(city, radiusInput.value, mode);
     });
 
-    filterEl.addEventListener('change', applyFilter);
+    buildFilterBar();
+    filterBar.addEventListener('change', e => {
+        const input = e.target.closest('.tf-opt input');
+        if (!input) return;
+        const set = selected[input.closest('.tf-group').dataset.group];
+        if (input.checked) set.add(input.value); else set.delete(input.value);
+        filtersChanged();
+    });
+    filterBar.addEventListener('click', e => {
+        const clear = e.target.closest('.tf-clear-group');
+        if (clear) {
+            selected[clear.closest('.tf-group').dataset.group].clear();
+            filtersChanged();
+        } else if (e.target.closest('[data-act="mode-all"]')) {
+            form.querySelector('input[name="mode"][value="all"]').checked = true;
+            if (window.mtbHeader) window.mtbHeader.closeAllDropdowns();
+            form.requestSubmit();
+        }
+    });
+    resetBtn.addEventListener('click', resetFilters);
 
     document.querySelectorAll('.quick-cities [data-city]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -522,26 +725,45 @@
     });
 
     resultsEl.addEventListener('click', e => {
+        if (e.target.closest('[data-act="reset"]')) {
+            resetFilters();
+            return;
+        }
+        if (e.target.closest('[data-act="wider"]')) {
+            radiusInput.value = nextRadius();
+            form.requestSubmit();
+            return;
+        }
         const btn = e.target.closest('.trail-item');
         if (btn) selectTrail(btn.dataset.id, true);
     });
 
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && !detailsEl.hidden) closeDetails();
+        // Escape in an open filter list only closes that list (a11y.js does it)
+        if (e.key === 'Escape' && !detailsEl.hidden && !e.target.closest?.('.trail-filters')) closeDetails();
     });
 
     // Open from a link like index.html?city=Zakopane&trail=way/123 (used by the profile page)
     loadFavorites();
     const params = new URLSearchParams(window.location.search);
+    readFilterParams(params);
+    const modeParam = form.querySelector(`input[name="mode"][value="${params.get('mode') === 'all' ? 'all' : 'official'}"]`);
+    if (params.has('mode') && modeParam) modeParam.checked = true;
+    const radiusParam = params.get('radius');
+    const radiusKnown = [...radiusInput.options].some(o => o.value === radiusParam);
+    if (radiusKnown) radiusInput.value = radiusParam;
     if (params.get('city')) {
         cityInput.value = params.get('city');
         const focusTrail = params.get('trail');
         if (focusTrail) {
             // A saved trail may be any kind and a bit outside the town, so search wider.
-            radiusInput.value = '15';
+            if (!radiusKnown) radiusInput.value = '15';
             form.querySelector('input[name="mode"][value="all"]').checked = true;
         }
         const mode = form.querySelector('input[name="mode"]:checked').value;
         search(params.get('city'), radiusInput.value, mode, focusTrail);
+    } else if (anyFilter()) {
+        // opened from a guide link: the filters are set, the town is still missing
+        setStatus(() => T('tf.preset', { list: presetSummary() }));
     }
 })();

@@ -73,14 +73,14 @@
 
                 <section id="city-weather" class="city-weather" hidden aria-live="polite"></section>
 
-                <fieldset id="difficulty-filter" class="difficulty-filter" hidden>
-                    <legend data-i18n="tr.difficulty">Difficulty</legend>
-                    <label><input type="checkbox" value="easy" checked> <span class="dot lvl-easy"></span> <span data-i18n="lvl.easy">Easy</span></label>
-                    <label><input type="checkbox" value="medium" checked> <span class="dot lvl-medium"></span> <span data-i18n="lvl.medium">Medium</span></label>
-                    <label><input type="checkbox" value="hard" checked> <span class="dot lvl-hard"></span> <span data-i18n="lvl.hard">Hard</span></label>
-                    <label><input type="checkbox" value="expert" checked> <span class="dot lvl-expert"></span> <span data-i18n="lvl.expert">Expert</span></label>
-                    <label><input type="checkbox" value="unknown" checked> <span class="dot lvl-unknown"></span> <span data-i18n="lvl.unknown">Not rated</span></label>
-                </fieldset>
+                <!-- Filters for the found trails. trails.js builds the buttons and their option lists. -->
+                <div id="trail-filters" class="trail-filters" role="group" aria-label="Trail filters" data-i18n-aria-label="tf.aria" hidden>
+                    <div class="tf-bar" id="tf-bar"></div>
+                    <p class="tf-summary">
+                        <span id="tf-shown" role="status" aria-live="polite"></span>
+                        <button type="button" class="tf-reset" id="tf-reset" hidden data-i18n="tf.reset">Clear filters</button>
+                    </p>
+                </div>
 
                 <div class="trail-finder">
                     <div class="trail-map-wrap">

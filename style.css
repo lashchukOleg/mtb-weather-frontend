@@ -626,16 +626,124 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .trail-status { min-height: 1.6em; margin: 0.4rem 0 1rem; color: var(--muted); font-weight: 500; }
 .trail-status.is-error { color: var(--danger); }
 
-.difficulty-filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1.1rem;
+/* ===== Filters above the map ===== */
+.trail-filters {
+    position: relative;
     margin-bottom: 1rem;
-    border: 0;
+    padding: 0.8rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
 }
-.difficulty-filter legend { float: left; margin-right: 0.4rem; font-family: var(--font-head); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.difficulty-filter label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.trail-filters[hidden] { display: none; }
+.tf-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.tf-group { position: relative; }
+.tf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.45rem 0.8rem 0.45rem 0.95rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    cursor: pointer;
+    text-align: left;
+}
+.tf-btn:hover { border-color: var(--muted); }
+.tf-btn:focus-visible { outline: none; box-shadow: var(--focus); }
+.tf-name { font-family: var(--font-head); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85rem; color: var(--muted); }
+.tf-value { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14rem; }
+.tf-chevron { flex-shrink: 0; transition: transform 0.15s; }
+.tf-btn[aria-expanded="true"] .tf-chevron { transform: rotate(180deg); }
+.tf-group.is-active .tf-btn { border-color: var(--accent); background: var(--accent-soft); }
+.tf-group.is-active .tf-name { color: var(--accent); }
+
+.tf-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 1050; /* above the map controls */
+    width: 300px;
+    max-width: calc(100vw - 2rem);
+    padding: 0.7rem;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+}
+.tf-panel[hidden] { display: none; }
+.tf-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.1rem 0.3rem 0.5rem; }
+.tf-panel-title { font-family: var(--font-head); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; }
+.tf-opt {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 40px;
+    padding: 0.3rem 0.4rem;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.tf-opt[hidden] { display: none; }
+.tf-opt:hover { background: var(--surface-2); }
+.tf-opt input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+.tf-opt-label { flex: 1; min-width: 0; }
+.tf-n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; }
+.tf-opt.is-zero .tf-opt-label, .tf-opt.is-zero .tf-n { opacity: 0.55; }
+.tf-note { margin: 0.5rem 0.3rem 0.1rem; padding-top: 0.55rem; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+.tf-note[hidden] { display: none; }
+.tf-link {
+    padding: 0;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.tf-link[hidden] { display: none; }
+.tf-link:hover { color: var(--accent-hover); }
+.tf-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; margin: 0.7rem 0.2rem 0; font-size: 0.92rem; color: var(--muted); }
+.tf-reset {
+    padding: 0.3rem 0.8rem;
+    font: inherit;
+    font-size: 0.88rem;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    cursor: pointer;
+}
+.tf-reset[hidden] { display: none; }
+.tf-reset:hover { border-color: var(--accent); color: var(--accent); }
+.trail-empty-actions { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 0.6rem; }
+@media (max-width: 600px) {
+    /* two buttons per row; the open list takes the whole width of the filter box */
+    .tf-bar { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .tf-group { position: static; }
+    .tf-btn { width: 100%; flex-wrap: wrap; gap: 0 0.4rem; padding: 0.4rem 0.7rem; border-radius: 12px; }
+    .tf-name { flex-basis: 100%; font-size: 0.75rem; }
+    .tf-value { flex: 1; max-width: none; font-size: 0.92rem; }
+    .tf-chevron { margin-left: auto; }
+    /* the open list goes under all four buttons, so the others stay tappable */
+    .tf-panel { top: calc(100% + 8px); left: 0; right: 0; width: auto; max-width: none; }
+}
+
+/* guide: trail types and filters */
+.sub-title { margin: 2.2rem 0 0.4rem; font-size: 1.35rem; }
+.trail-categories .section-lead { margin-bottom: 0.4rem; }
+.category-card { display: flex; flex-direction: column; }
+.category-card h4 { margin: 0.9rem 0 0.4rem; font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.15; font-size: 1.2rem; font-weight: 600; }
+.category-card p { flex: 1; }
+.category-link { margin-top: 0.9rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.category-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.guide-note { max-width: 860px; margin-top: 1.1rem; padding: 0.9rem 1.1rem; font-size: 0.93rem; color: var(--muted); background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.guide-note strong { color: var(--text); }
+.guide-note code, .tf-note code { font-size: 0.9em; color: var(--text); }
 
 /* difficulty colours (same as the lines on the map) */
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }

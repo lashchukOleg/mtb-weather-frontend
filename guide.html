@@ -31,31 +31,71 @@
             </div>
         </section>
 
-        <section class="trail-categories">
+        <section class="trail-categories" id="types" aria-labelledby="types-title">
             <div class="container">
-                <h2 data-i18n="tr.typesTitle">Trail Types</h2>
+                <h2 id="types-title" data-i18n="tr.typesTitle">Trail types and filters</h2>
+                <p class="section-lead" data-i18n="guide.typesText"></p>
+
+                <h3 class="sub-title" data-i18n="guide.kindTitle">Type of trail</h3>
                 <div class="categories-grid">
                     <div class="category-card">
-                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 8.5 8l4 6.5 2.5-4L22 20Z"/><path d="M8.5 8 10 5.5"/></svg></div>
-                        <h3>Enduro</h3>
-                        <p data-i18n="tr.enduro">Long trails with challenges at every step.</p>
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></div>
+                        <h4 data-i18n="tf.kind.official">Official MTB routes</h4>
+                        <p data-i18n="guide.kind.official"></p>
+                        <a class="category-link" href="index.html?kind=official" data-i18n="guide.showOnMap">Show on the map →</a>
                     </div>
                     <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20c3-1 4-5 7-5s3 3 6 3 4-6 5-8"/><circle cx="6" cy="7" r="2"/></svg></div>
+                        <h4 data-i18n="tf.kind.mtb">MTB trails</h4>
+                        <p data-i18n="guide.kind.mtb"></p>
+                        <a class="category-link" href="index.html?kind=mtb" data-i18n="guide.showOnMap">Show on the map →</a>
+                    </div>
+                    <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V3"/><path d="M12 5h7l2 2.5-2 2.5h-7"/><path d="M12 12H5l-2 2.5L5 17h7"/></svg></div>
+                        <h4 data-i18n="tf.kind.path">Paths with bikes allowed</h4>
+                        <p data-i18n="guide.kind.path"></p>
+                        <a class="category-link" href="index.html?mode=all&amp;kind=path" data-i18n="guide.showOnMap">Show on the map →</a>
+                    </div>
+                    <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 5 21"/><path d="m16 3 3 18"/><path d="M12 5v2"/><path d="M12 11v2"/><path d="M12 17v2"/></svg></div>
+                        <h4 data-i18n="tf.kind.track">Forest and field roads</h4>
+                        <p data-i18n="guide.kind.track"></p>
+                        <a class="category-link" href="index.html?mode=all&amp;kind=track" data-i18n="guide.showOnMap">Show on the map →</a>
+                    </div>
+                </div>
+
+                <h3 class="sub-title" id="disciplines" data-i18n="guide.discTitle">Discipline</h3>
+                <p class="section-lead" data-i18n="guide.discText"></p>
+                <div class="categories-grid">
+                    <div class="category-card">
                         <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l15 15"/><path d="M19 9v10H9"/></svg></div>
-                        <h3>Downhill</h3>
-                        <p data-i18n="tr.downhill">Fast descents for experienced cyclists.</p>
+                        <h4 data-i18n="disc.downhill">Downhill / freeride</h4>
+                        <p data-i18n="guide.disc.downhill"></p>
+                        <a class="category-link" href="index.html?mode=all&amp;disc=downhill" data-i18n="guide.showOnMap">Show on the map →</a>
+                    </div>
+                    <div class="category-card">
+                        <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20 8.5 8l4 6.5 2.5-4L22 20Z"/><path d="M8.5 8 10 5.5"/></svg></div>
+                        <h4 data-i18n="disc.enduro">Enduro</h4>
+                        <p data-i18n="guide.disc.enduro"></p>
+                        <a class="category-link" href="index.html?mode=all&amp;disc=enduro" data-i18n="guide.showOnMap">Show on the map →</a>
                     </div>
                     <div class="category-card">
                         <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 3 10h3l-3 5h8l-3-5h3Z"/><path d="M7 15v5"/><path d="M17 7l-3 5h2.5l-3 5h7l-3-5H20Z"/><path d="M17 17v3"/></svg></div>
-                        <h3>Cross-Country</h3>
-                        <p data-i18n="tr.xc">Recreational trails through forest areas.</p>
+                        <h4 data-i18n="disc.xc">Cross-country (XC)</h4>
+                        <p data-i18n="guide.disc.xc"></p>
+                        <a class="category-link" href="index.html?disc=xc" data-i18n="guide.showOnMap">Show on the map →</a>
                     </div>
                     <div class="category-card">
                         <div class="category-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M3 20c7 0 11-4 13-12h4v12"/></svg></div>
-                        <h3>Bike Park</h3>
-                        <p data-i18n="tr.bikepark">Professional tracks with prepared challenges.</p>
+                        <h4 data-i18n="disc.bikepark">Bike park / pumptrack</h4>
+                        <p data-i18n="guide.disc.bikepark"></p>
+                        <a class="category-link" href="index.html?mode=all&amp;disc=bikepark" data-i18n="guide.showOnMap">Show on the map →</a>
                     </div>
                 </div>
+                <p class="guide-note" data-i18n-html="guide.discNote"></p>
+
+                <h3 class="sub-title" data-i18n="guide.lenTitle">Length</h3>
+                <p class="section-lead" data-i18n-html="guide.lenText"></p>
             </div>
         </section>
 
