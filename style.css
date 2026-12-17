@@ -412,27 +412,17 @@ h3 { font-size: 1.3rem; font-weight: 600; }
 .map-hero {
     position: relative;
     overflow: hidden;
-    padding: clamp(2.5rem, 7vh, 4.5rem) 0 calc(var(--ridges-h) + 1.5rem);
-    --ridges-h: 120px;
+    padding: clamp(2.5rem, 7vh, 4.5rem) 0 clamp(2.5rem, 6vh, 4rem);
+    /* contour lines of a made-up massif (img/hero-topo.svg, made by tools/make_topo.py) */
     background:
-        radial-gradient(ellipse at 75% 0%, rgba(198, 255, 61, 0.10), transparent 55%),
-        var(--contours),
-        linear-gradient(180deg, #0b0e0b 0%, #141a14 75%, var(--bg) 100%);
+        url("img/hero-topo.svg") right center / cover no-repeat,
+        radial-gradient(ellipse at 78% 35%, rgba(198, 255, 61, 0.06), transparent 60%),
+        linear-gradient(180deg, #0b0e0b 0%, #111611 85%, var(--bg) 100%);
 }
 .map-hero-content { position: relative; z-index: 2; }
 .map-hero h1 { font-size: clamp(2.2rem, 5.2vw, 4rem); max-width: 18ch; margin-bottom: 0.9rem; }
 .map-lead { max-width: 620px; margin-bottom: 1.6rem; font-size: 1.1rem; color: var(--muted); }
 .map-hero .trail-search { background: rgba(26, 31, 26, 0.94); border-color: var(--line-strong); }
-.hero-ridges {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: var(--ridges-h);
-    z-index: 1;
-    pointer-events: none;
-}
 
 .quick-cities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.9rem; color: var(--muted); font-size: 0.92rem; }
 .chip {
@@ -1041,7 +1031,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 @media (max-width: 600px) {
     .trail-search { grid-template-columns: 1fr; }
     .trail-finder { --map-h: 62vh; }
-    .map-hero { --ridges-h: 80px; }
     .city-weather { grid-template-columns: 1fr; }
     .city-weather .cw-days { grid-row: auto; }
     .cw-days { grid-template-columns: 1fr; }
@@ -1082,7 +1071,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .theme-hc .main-header nav ul li a.login { color: #000; }
 .theme-hc .map-hero, .theme-hc .page-band, .theme-hc .trails-cta, .theme-hc .project-goal { background: #000; }
 .theme-hc .chip, .theme-hc .map-hero .trail-search { background: #000; }
-.theme-hc .hero-ridges { display: none; }
+.theme-hc .map-hero { background-image: none; }
 .theme-hc input, .theme-hc textarea, .theme-hc select { background: #000; color: #ffeb00; border-color: #ffeb00; }
 .theme-hc input::placeholder, .theme-hc textarea::placeholder { color: rgba(255, 235, 0, 0.85); }
 .theme-hc .trail-map .leaflet-tile-pane { filter: none; }
