@@ -755,6 +755,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     gap: 1.2rem;
     align-items: start;
 }
+.trail-finder[hidden] { display: none; }
 .trail-map-wrap { position: relative; }
 .trail-map {
     height: var(--map-h);
@@ -818,7 +819,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .tag.lvl-bg-medium { background: #1c7ed6; border-color: #1c7ed6; color: #fff; }
 .tag.lvl-bg-hard { background: #e03131; border-color: #e03131; color: #fff; }
 .tag.lvl-bg-expert { background: #000; border-color: #d9d9d9; color: #fff; }
-.details-desc { color: var(--muted); margin-bottom: 0.6rem; }
+.details-summary { margin-bottom: 0.9rem; padding: 0.8rem 0.9rem; background: var(--surface-2); border-radius: var(--radius-sm); line-height: 1.55; }
+.details-summary p + p { margin-top: 0.5rem; }
+.details-summary strong { color: var(--text); }
+.details-desc { color: var(--muted); }
 .details-block { margin: 0.6rem 0; }
 .details-block strong { color: var(--text); }
 .forecast-days { list-style: none; margin: 0.4rem 0; }

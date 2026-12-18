@@ -29,6 +29,7 @@
     const areasText = document.getElementById('tf-areas-text');
     const submitBtn = form.querySelector('button[type="submit"]');
     const cityWeatherEl = document.getElementById('city-weather');
+    const finderEl = document.getElementById('trail-finder');
 
     // ===== Map =====
     const map = L.map('trail-map', { scrollWheelZoom: false }).setView([50.78, 15.6], 6);
@@ -276,6 +277,7 @@
         lastCity = city;
         submitBtn.disabled = true;
         setStatus(() => T('tr.searching', { city }));
+        scrollToResults();
         // The free Render server sleeps when idle and needs up to a minute to wake up.
         const slowTimer = setTimeout(() => setStatus(() => T('tr.slow')), 8000);
 
@@ -299,10 +301,9 @@
             if (String(data.radiusKm) !== '10') url.searchParams.set('radius', data.radiusKm); else url.searchParams.delete('radius');
             history.replaceState(null, '', url.pathname + url.search.replace(/%2C/gi, ',') + url.hash);
 
-            if (focusId) {
-                const t = trails.find(x => x.id === focusId);
-                if (t) selectTrail(t.id, true);
-            }
+            const focus = focusId && trails.find(x => x.id === focusId);
+            if (focus) selectTrail(focus.id, true);
+            else scrollToResults();
         } catch (err) {
             console.error(err);
             setStatus(() => T('tr.offline'), true);
@@ -312,7 +313,24 @@
         }
     }
 
+    // The map is hidden until the first search. Leaflet measures its box only when shown.
+    function revealMap() {
+        if (!finderEl.hidden) return;
+        finderEl.hidden = false;
+        map.invalidateSize();
+    }
+
+    // Bring the status line (and what follows it: weather, filters, map) to the top of the screen
+    function scrollToResults() {
+        const header = document.querySelector('.main-header');
+        const offset = (header ? header.offsetHeight : 0) + 12;
+        const top = statusEl.getBoundingClientRect().top;
+        if (Math.abs(top - offset) < 8) return;
+        window.scrollTo({ top: window.scrollY + top - offset, behavior: 'smooth' });
+    }
+
     function showResults(data) {
+        revealMap();
         clearMap();
         hideDetails();
         selectedId = null;
@@ -453,8 +471,10 @@
                 ${t.discipline ? `<span class="tag">${escapeHtml(disciplineLabel(t))} <small>(${escapeHtml(disciplineSource(t))})</small></span>` : ''}
                 ${t.surface ? `<span class="tag">${escapeHtml(T('tr.surface', { surface: window.i18n.surface(t.surface) }))}</span>` : ''}
             </p>
-            ${t.description ? `<p class="details-desc">${escapeHtml(t.description)}</p>` : ''}
-            <div class="details-block" id="terrain-box"><strong>${T('tr.terrain')}</strong> <span>${T('tr.terrainLoading')}</span></div>
+            <div class="details-summary">
+                <p><strong>${escapeHtml(T('ds.title'))}</strong> ${escapeHtml(summaryText(t))} <span id="terrain-text">${escapeHtml(T('ds.terrainLoading'))}</span></p>
+                ${t.description ? `<p class="details-desc"><strong>${escapeHtml(T('ds.osm'))}</strong> ${escapeHtml(t.description)}</p>` : ''}
+            </div>
             <div class="details-block" id="weather-box"><strong>${T('tr.weatherOn')}</strong> <span>${T('tr.weatherLoading')}</span></div>
             <div class="details-actions">
                 <button type="button" class="btn btn-small" id="fav-btn">${T(isFav ? 'tr.removeFav' : 'tr.saveFav')}</button>
@@ -498,33 +518,100 @@
     }
 
     // ===== Terrain from elevation (Open-Meteo, free, no key) =====
-    async function loadTerrain(t) {
-        const box = detailsEl.querySelector('#terrain-box span');
+    function distKm(a, b) {
+        const R = 6371;
+        const dLat = (b[0] - a[0]) * Math.PI / 180;
+        const dLon = (b[1] - a[1]) * Math.PI / 180;
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    // ===== Short description built from the trail's data =====
+    // A loop ends where it starts; routes made of several pieces are not judged.
+    function isLoop(t) {
+        if (t.lines.length !== 1 || t.lengthKm < 1) return false;
+        const line = t.lines[0];
+        return distKm(line[0], line[line.length - 1]) < 0.2;
+    }
+
+    const NETWORK_SCOPE = { l: 'local', r: 'regional', n: 'national', i: 'international' };
+
+    function summaryText(t) {
+        const kind = T(`ds.kind.${t.kindCode || 'other'}`);
+        const parts = [T(isLoop(t) ? 'ds.loop' : 'ds.line', { kind, km: t.lengthKm })];
+        parts.push(T(`ds.lvl.${t.difficulty.level}`));
+        if (t.surface) parts.push(T('ds.surface', { surface: window.i18n.surface(t.surface) }));
+        if (t.discipline && t.discipline.by !== 'route') parts.push(T('ds.disc', { disc: disciplineLabel(t) }));
+        const scope = NETWORK_SCOPE[(String(t.network || '').match(/^([lrni])(cn|mtb)$/) || [])[1]];
+        if (scope) parts.push(T(`ds.net.${scope}`));
+        return parts.join(' ');
+    }
+
+    // ===== Terrain from elevation (Open-Meteo, free, no key) =====
+    const elevationCache = new Map(); // trail id -> { elevation, km } (also used after a language change)
+
+    async function trailElevation(t) {
+        if (elevationCache.has(t.id)) return elevationCache.get(t.id);
         const points = t.lines.flat();
         // Open-Meteo counts each point as a request, so keep the sample small.
         const step = Math.max(1, Math.ceil(points.length / 25));
-        const sample = points.filter((_, i) => i % step === 0).slice(0, 25);
-        try {
-            const params = new URLSearchParams({
-                latitude: sample.map(p => p[0]).join(','),
-                longitude: sample.map(p => p[1]).join(',')
-            });
-            const res = await fetch(`https://api.open-meteo.com/v1/elevation?${params}`);
-            if (!res.ok) throw new Error();
-            const { elevation } = await res.json();
-            if (selectedId !== t.id) return;
+        const idx = points.map((_, i) => i).filter(i => i % step === 0).slice(0, 25);
+        if (idx[idx.length - 1] !== points.length - 1 && idx.length < 25) idx.push(points.length - 1);
+        const sample = idx.map(i => points[i]);
+        // distance along the trail at each sample point
+        const along = [0];
+        for (let k = 1; k < idx.length; k++) {
+            let d = 0;
+            for (let i = idx[k - 1] + 1; i <= idx[k]; i++) d += distKm(points[i - 1], points[i]);
+            along.push(along[k - 1] + d);
+        }
+        const params = new URLSearchParams({
+            latitude: sample.map(p => p[0]).join(','),
+            longitude: sample.map(p => p[1]).join(',')
+        });
+        const res = await fetch(`https://api.open-meteo.com/v1/elevation?${params}`);
+        if (!res.ok) throw new Error('elevation ' + res.status);
+        const { elevation } = await res.json();
+        const result = { elevation, along };
+        elevationCache.set(t.id, result);
+        return result;
+    }
 
-            const min = Math.round(Math.min(...elevation));
-            const max = Math.round(Math.max(...elevation));
-            let climb = 0;
-            for (let i = 1; i < elevation.length; i++) if (elevation[i] > elevation[i - 1]) climb += elevation[i] - elevation[i - 1];
-            const relief = max - min;
-            const terrain = max >= 1000 || relief >= 250 ? 'tr.mountains'
-                : relief >= 80 ? 'tr.hills'
-                : 'tr.flat';
-            box.textContent = T('tr.terrainInfo', { terrain: T(terrain), min, max, climb: Math.round(climb) });
+    function terrainText({ elevation, along }) {
+        const min = Math.round(Math.min(...elevation));
+        const max = Math.round(Math.max(...elevation));
+        let climb = 0;
+        let steep = 0;
+        let steepAt = 0;
+        for (let i = 1; i < elevation.length; i++) {
+            const dh = elevation[i] - elevation[i - 1];
+            if (dh > 0) climb += dh;
+            const dKm = along[i] - along[i - 1];
+            if (dKm >= 0.08) { // short pieces give silly slopes from a 90 m elevation grid
+                const grade = Math.abs(dh) / (dKm * 1000) * 100;
+                if (grade > steep) { steep = grade; steepAt = (along[i] + along[i - 1]) / 2; }
+            }
+        }
+        const relief = max - min;
+        const terrain = T(max >= 1000 || relief >= 250 ? 'tr.mountains' : relief >= 80 ? 'tr.hills' : 'tr.flat');
+        let text = T('ds.terrain', { terrain, min, max, climb: Math.round(climb) });
+        if (steep >= 6) {
+            const total = along[along.length - 1] || 1;
+            const part = steepAt / total < 0.34 ? 'start' : steepAt / total < 0.67 ? 'middle' : 'end';
+            text += ' ' + T('ds.steep', { grade: Math.round(steep), part: T(`ds.part.${part}`) });
+        } else {
+            text += ' ' + T('ds.noSteep');
+        }
+        return text;
+    }
+
+    async function loadTerrain(t) {
+        const box = detailsEl.querySelector('#terrain-text');
+        try {
+            const data = await trailElevation(t);
+            if (selectedId === t.id && box.isConnected) box.textContent = terrainText(data);
         } catch (e) {
-            if (selectedId === t.id) box.textContent = T('tr.terrainNA');
+            if (selectedId === t.id && box.isConnected) box.textContent = T('ds.terrainNA');
         }
     }
 
