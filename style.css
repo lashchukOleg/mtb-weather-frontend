@@ -1060,10 +1060,33 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .bike-facts { min-height: 1.6em; color: var(--muted); }
 .bf-wide { grid-column: 1 / -1; }
 .bf-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.bf-custom[hidden], .bf-custom [hidden], .bf-note[hidden] { display: none; }
+.bike-form [hidden] { display: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bf-hint { font-size: 0.92rem; color: var(--muted); }
 .bf-note { margin-top: -0.4rem; font-size: 0.92rem; color: var(--warn); }
 .bs-error { color: var(--danger); }
 .bike-form select { width: 100%; text-overflow: ellipsis; }
+
+/* a text field with a list that can be searched by typing */
+.combo { position: relative; }
+.ts-field .combo input { padding-right: 36px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; }
+.combo-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: min(320px, 50vh); overflow-y: auto; overscroll-behavior: contain; padding: 0.35rem; list-style: none; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.combo-group { padding: 0.6rem 0.7rem 0.2rem; font: 500 0.8rem var(--font-head); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.combo-none { padding: 0.55rem 0.7rem; color: var(--muted); }
+.combo-option { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.8rem; min-height: 42px; padding: 0.45rem 0.7rem; border: 2px solid transparent; border-radius: 6px; cursor: pointer; }
+.combo-option small { color: var(--muted); font-size: 0.85rem; }
+.combo-option:hover { background: var(--accent-soft); }
+.combo-option.is-active { border-color: var(--accent); }
+.combo-option[aria-selected="true"] span { color: var(--accent); font-weight: 600; }
+
+/* travel versions of the chosen fork */
+#bf-versions-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+.bf-versions label { position: relative; cursor: pointer; }
+.bf-versions input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.bf-versions span { display: block; padding: 0.55rem 0.9rem; font-weight: 600; border: 1px solid var(--line-strong); border-radius: 999px; }
+.bf-versions label:hover span { border-color: var(--accent); }
+.bf-versions input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.bf-versions input:focus-visible + span { box-shadow: var(--focus); }
 .bf-rider { display: flex; flex-flow: row wrap; gap: 0.5rem 1.4rem; }
 .bf-rider legend { width: 100%; }
 .bf-save { min-height: 1.6em; font-size: 0.92rem; color: var(--muted); }
@@ -1078,29 +1101,44 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 
 /* drawing */
 .bike-drawing svg { display: block; width: 100%; height: auto; }
-.bike-drawing svg.is-empty { opacity: 0.35; }
-.bike-drawing path, .bike-drawing circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.bd-ground { stroke: var(--line-strong); stroke-width: 2; }
-.bd-spoke { stroke: var(--line-strong); stroke-width: 1; }
-.bd-rim { stroke: #8b948a; stroke-width: 3; }
-.bd-tire { stroke: #3b423b; }
-.bike-drawing .bd-knobs { stroke: #59625a; stroke-linecap: butt; }
-.bd-disc { stroke: #b8c0b6; stroke-width: 2.5; stroke-dasharray: 5 2; }
-.bike-drawing .bd-hub, .bike-drawing .bd-grip { fill: var(--text); }
-.bd-chain { stroke: #7c857b; stroke-width: 2; }
-.bd-cassette { stroke: #a0a99e; stroke-width: 5; stroke-dasharray: 2 2; }
-.bd-frame { stroke: var(--accent); }
-.bd-stanchion { stroke: #d9ded7; }
-.bd-lower { stroke: #6f786e; }
-.bd-shock { stroke: #6f786e; }
-.bike-drawing .bd-coil { stroke: #d9ded7; stroke-dasharray: 3 3; stroke-linecap: butt; }
-.bd-post, .bd-pedal, .bd-saddle { stroke: #aab3a8; }
-.bd-saddle { stroke-width: 8; }
-.bd-pedal { stroke-width: 5; }
-.bike-drawing .bd-ring { fill: var(--surface); stroke: #aab3a8; stroke-width: 4; }
-.bd-label { fill: var(--text); font: 600 17px var(--font-head); text-anchor: middle; }
-.bike-drawing .is-limit { stroke: var(--warn); }
-.bike-drawing .bd-label.is-limit { fill: var(--warn); stroke: none; }
+.bike-drawing.is-empty { opacity: 0.35; }
+/* the drawing is in millimetres: 4.5 is a line about 1 px wide on a phone and 1.4 px on a computer */
+.bike-drawing { --ink: #98a298; --ink-dim: #667066; --ink-faint: #4d564d; --part: var(--surface); }
+.bike-drawing :is(path, circle, rect) { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; }
+.bike-drawing :is(.bd-part, .bd-fill) { fill: var(--part); }
+.bike-drawing .bd-frame { stroke: var(--accent); stroke-width: 6.5; fill: #20291a; }
+.bike-drawing .bd-plate { stroke-width: 40; stroke-linecap: round; }
+.bike-drawing .bd-plate-in { fill: #2b332b; stroke: #2b332b; stroke-width: 30; stroke-linecap: round; }
+.bike-drawing .bd-thin { stroke: var(--ink-dim); stroke-width: 3; }
+.bike-drawing .bd-hair { stroke: var(--ink-dim); stroke-width: 2.2; }
+.bike-drawing .bd-spoke { stroke: var(--ink-faint); stroke-width: 1.8; }
+.bike-drawing .bd-chain { stroke: var(--ink-dim); stroke-width: 3; stroke-dasharray: 9 5; }
+.bike-drawing .bd-spring { stroke: var(--text); stroke-width: 8; stroke-linecap: round; }
+.bike-drawing .bd-ground { stroke: var(--ink-dim); stroke-width: 4; }
+.bike-drawing .bd-axis { stroke: var(--ink-dim); stroke-width: 2.6; stroke-dasharray: 36 10 6 10; }
+.bike-drawing .bd-ghost { stroke: var(--ink-dim); stroke-width: 3; stroke-dasharray: 14 12; }
+.bike-drawing .bd-shock.is-inside :is(path, circle) { fill: none; stroke: var(--text); stroke-width: 3.5; stroke-dasharray: 12 7; }
+.bike-drawing .bd-dim { stroke: var(--text); }
+.bike-drawing .bd-ext { stroke-width: 2.4; }
+.bike-drawing .bd-mark { fill: var(--accent); stroke: var(--surface); }
+.bike-drawing .bd-text { fill: var(--text); font: 500 56px var(--font-head); letter-spacing: 0.02em; paint-order: stroke; stroke: var(--surface); stroke-width: 14; }
+.bike-drawing :is(.bd-shock, .bd-fork, .bd-tire).is-limit :is(path, circle),
+.bike-drawing :is(.bd-dim, .bd-frame).is-limit { stroke: var(--warn); }
+.bike-drawing .bd-text.is-limit { fill: var(--warn); }
+.bike-press { display: grid; grid-template-columns: auto 1fr 2.8em; align-items: center; gap: 0.4rem 0.9rem; margin: 0.6rem 0; }
+.bike-press[hidden] { display: none; }
+.bike-press input { width: 100%; min-width: 0; height: 1.75rem; margin: 0; border-radius: 8px; accent-color: var(--accent); cursor: pointer; }
+.bike-press output { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+    /* the drawing gets small on a phone: thicker lines, larger figures, a slider as wide as the card */
+    .bike-drawing :is(path, circle, rect) { stroke-width: 7; }
+    .bike-drawing .bd-frame { stroke-width: 9; }
+    .bike-drawing :is(.bd-thin, .bd-hair, .bd-chain, .bd-ext, .bd-axis) { stroke-width: 4; }
+    .bike-drawing .bd-spoke { stroke-width: 2.6; }
+    .bike-drawing .bd-text { font-size: 78px; stroke-width: 18; }
+    .bike-press { grid-template-columns: 1fr auto; }
+    .bike-press input { grid-row: 2; grid-column: 1 / -1; }
+}
 
 /* ===== Footer ===== */
 .site-footer {
@@ -1206,9 +1244,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 }
 .theme-hc a { color: #00ffff; }
 .theme-hc { --ok: #ffeb00; --warn: #00ffff; --danger: #ffeb00; }
-.theme-hc .bike-drawing :is(.bd-rim, .bd-knobs, .bd-disc, .bd-chain, .bd-cassette, .bd-stanchion, .bd-lower, .bd-shock, .bd-coil, .bd-post, .bd-pedal, .bd-saddle, .bd-ring) { stroke: #fff; }
-.theme-hc .bike-drawing .bd-tire { stroke: #777; }
-.theme-hc .bike-drawing .is-limit { stroke: #00ffff; }
+.theme-hc .bike-drawing { --ink: #fff; --ink-dim: #bbb; --ink-faint: #777; }
+.theme-hc .bike-drawing .bd-frame:not(.is-limit) { fill: #000; }
+.theme-hc .bike-drawing .bd-plate-in { fill: #000; stroke: #000; }
 .theme-hc .main-header { background: #000; }
 .theme-hc .main-header nav ul li a { color: #ffeb00; }
 .theme-hc .main-header nav ul li a.login { color: #000; }

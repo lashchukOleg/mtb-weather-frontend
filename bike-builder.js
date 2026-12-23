@@ -7,8 +7,8 @@
     const form = $('bike-form');
     if (!form || !B) return;
 
-    const EMPTY = { frame: '', type: 'ht', rear: 120, fork: '', travel: 120, front: '', back: '', wheels: '', ws: '29', brakes: '', drive: '', rider: 'mid' };
-    let bike = { ...EMPTY, ...(B.load() || {}) };
+    const EMPTY = { frame: '', type: 'ht', rear: 120, fork: '', travel: 120, shock: '', front: '', back: '', rider: 'mid' };
+    let bike = B.load() || { ...EMPTY };
     // the search the rider came from (index.html adds it to the link)
     const from = new URLSearchParams(window.location.search);
 
@@ -16,83 +16,186 @@
         return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    // ===== Lists =====
-    const option = (value, text) => `<option value="${escapeHtml(value)}">${escapeHtml(text)}</option>`;
+    // ===== What the lists hold =====
+    // { value, text, hint, group, keep }. keep: stays in the list when nothing else fits the typed text
     const mm = n => (n ? `${n} mm` : T('bk.rigid'));
+    const model = (part, hint) => ({ value: part.id, text: `${part.brand} ${part.name}`, group: part.brand, hint });
+    const other = pairs => pairs.map(([value, key]) => ({ value, text: T(key), keep: true }));
+    const CLS = { xc: 'bk.clsXc', trail: 'bk.clsTrail', enduro: 'bk.clsEnduro', gravity: 'bk.clsGravity' };
 
-    function groups(items) {
-        const brands = [...new Set(items.map(i => i.brand))];
-        return brands.map(brand => `<optgroup label="${escapeHtml(brand)}">${items.filter(i => i.brand === brand)
-            .map(i => option(i.id, `${i.brand} ${i.name}`)).join('')}</optgroup>`).join('');
+    function frameItems() {
+        return [...other([['custom', 'bk.custom']]), ...B.FRAMES.map(f => model(f))];
     }
 
-    function other(pairs) {
-        return `<optgroup label="${escapeHtml(T('bk.other'))}">${pairs.map(([value, key]) => option(value, T(key))).join('')}</optgroup>`;
+    function forkItems() {
+        const frame = B.resolve(bike);
+        const stock = !frame ? [{ value: '', text: T('bk.forkStockAny') }]
+            : frame.custom ? [] : [{ value: '', text: T('bk.forkStock', { mm: frame.fork }) }];
+        return [...stock, ...other([['other', 'bk.forkOther']]), ...B.FORKS.map(f =>
+            model(f, f.t.length > 1 ? `${f.t[0]}–${f.t[f.t.length - 1]} mm` : `${f.t[0]} mm`))];
     }
+
+    function shockItems() {
+        return [{ value: '', text: T('bk.shockStock') }, ...B.SHOCKS.map(s => model(s, T(CLS[s.cls]) + (s.coil ? ` · ${T('bk.coil')}` : ''))),
+            ...other([['any-xc', 'bk.shockXc'], ['any-trail', 'bk.shockTrail'], ['any-enduro', 'bk.shockEnduro'], ['any-gravity', 'bk.shockGravity']])];
+    }
+
+    function tireItems() {
+        return [{ value: '', text: T('bk.unknown') }, ...B.TIRES.map(t => model(t)),
+            ...other([['any-xc', 'bk.tireXc'], ['any-trail', 'bk.tireTrail'], ['any-gravity', 'bk.tireGravity']])];
+    }
+
+    // ===== A field with a list that can be searched by typing =====
+    const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s-]/g, '');
+
+    function combo(key, items) {
+        const input = $(`bf-${key}`);
+        const list = $(`bf-${key}-list`);
+        let shown = [];
+        let active = -1;
+
+        const sync = () => { input.value = (items().find(i => i.value === bike[key] && bike[key] !== undefined) || {}).text || ''; };
+
+        function setActive(n) {
+            active = n;
+            list.querySelectorAll('[role="option"]').forEach((li, i) => li.classList.toggle('is-active', i === n));
+            const li = n >= 0 ? $(`bf-${key}-o${n}`) : null;
+            if (li) {
+                input.setAttribute('aria-activedescendant', li.id);
+                if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop - 8;
+                else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight + 8;
+            } else {
+                input.removeAttribute('aria-activedescendant');
+            }
+        }
+
+        function open(query) {
+            const words = query.split(/\s+/).map(plain).filter(Boolean);
+            const all = items();
+            // "x2" fits both Float X2 and Float DPX2: words that start with the typed text go first
+            const inner = i => words.some(w => !i.text.split(/[\s-]+/).some(part => plain(part).startsWith(w)));
+            const found = all.filter(i => !(words.length && i.keep) && words.every(w => plain(i.text).includes(w)))
+                .sort((x, y) => inner(x) - inner(y));
+            shown = words.length ? [...found, ...all.filter(i => i.keep)] : all;
+            let group = '';
+            list.innerHTML = (found.length ? '' : `<li class="combo-none" role="presentation">${escapeHtml(T('bk.nothing'))}</li>`) + shown.map((item, n) => {
+                const head = !words.length && item.group && item.group !== group ? `<li class="combo-group" role="presentation">${escapeHtml(item.group)}</li>` : '';
+                group = item.group;
+                return `${head}<li class="combo-option" role="option" id="bf-${key}-o${n}" data-n="${n}" aria-selected="${item.value === bike[key]}">
+                    <span>${escapeHtml(item.text)}</span>${item.hint ? `<small>${escapeHtml(item.hint)}</small>` : ''}</li>`;
+            }).join('');
+            list.hidden = false;
+            list.scrollTop = 0;
+            input.setAttribute('aria-expanded', 'true');
+            $('bf-found').textContent = words.length ? (found.length ? T('bk.found', { n: found.length }) : T('bk.nothing')) : '';
+            // typing: the first match is ready for Enter; otherwise start from the current choice
+            setActive(words.length ? (found.length ? 0 : -1) : shown.findIndex(i => i.value === bike[key]));
+        }
+
+        function close() {
+            list.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+            sync();
+        }
+
+        function pick(n) {
+            const { value } = shown[n];
+            close();
+            if (value !== bike[key]) change({ [key]: value });
+        }
+
+        input.addEventListener('click', () => {
+            if (!list.hidden) return;
+            open('');
+            input.select();
+        });
+        input.addEventListener('input', () => open(input.value));
+        input.addEventListener('blur', close);
+        input.addEventListener('keydown', e => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (list.hidden) open('');
+                else setActive((active + (e.key === 'ArrowDown' ? 1 : active < 0 ? 0 : -1) + shown.length) % shown.length);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (list.hidden) open('');
+                else if (active >= 0) pick(active);
+            } else if (e.key === 'Escape' && !list.hidden) {
+                e.stopPropagation();
+                close();
+                input.select();
+            }
+        });
+        list.addEventListener('mousedown', e => e.preventDefault()); // keep the focus in the field
+        list.addEventListener('click', e => {
+            const li = e.target.closest('[role="option"]');
+            if (!li) return;
+            pick(Number(li.dataset.n));
+            if (window.matchMedia('(pointer: coarse)').matches) input.blur(); // hides the phone keyboard
+        });
+        return { sync };
+    }
+
+    const COMBOS = [
+        combo('frame', frameItems), combo('fork', forkItems), combo('shock', shockItems),
+        combo('front', tireItems), combo('back', tireItems)
+    ];
 
     function fillLists() {
-        $('bf-frame').innerHTML = option('', T('bk.choose')) + option('custom', T('bk.custom')) + groups(B.FRAMES);
-        $('bf-rear').innerHTML = B.REAR_TRAVELS.map(n => option(n, mm(n))).join('');
-        $('bf-fork').innerHTML = option('', T('bk.forkStock')) + groups(B.FORKS);
-        $('bf-travel').innerHTML = B.TRAVELS.map(n => option(n, mm(n))).join('');
-        const tires = option('', T('bk.unknown')) + groups(B.TIRES)
-            + other([['any-xc', 'bk.tireXc'], ['any-trail', 'bk.tireTrail'], ['any-gravity', 'bk.tireGravity']]);
-        $('bf-front').innerHTML = tires;
-        $('bf-back').innerHTML = tires;
-        $('bf-wheels').innerHTML = option('', T('bk.wheelsStock')) + groups(B.WHEELS)
-            + other([['astm-3', 'bk.astm3'], ['astm-4', 'bk.astm4'], ['astm-5', 'bk.astm5']]);
-        $('bf-ws').innerHTML = B.WHEEL_SIZES.map(s => option(s, s === 'mx' ? T('bk.mullet') : `${s}"`)).join('');
-        $('bf-brakes').innerHTML = option('', T('bk.unknown')) + groups(B.BRAKES)
-            + other([['any-2', 'bk.brake2'], ['any-4', 'bk.brake4'], ['any-mech', 'bk.brakeMech'], ['any-rim', 'bk.brakeRim']]);
-        $('bf-drive').innerHTML = option('', T('bk.unknown')) + Object.entries(B.DRIVES).map(([brand, names]) =>
-            `<optgroup label="${escapeHtml(brand)}">${names.map(n => option(`${brand} ${n}`, `${brand} ${n}`)).join('')}</optgroup>`).join('');
+        const options = list => list.map(n => `<option value="${n}">${escapeHtml(mm(n))}</option>`).join('');
+        $('bf-rear').innerHTML = options(B.REAR_TRAVELS);
+        $('bf-travel').innerHTML = options(B.TRAVELS);
         showValues();
     }
 
-    const FIELDS = { frame: 'bf-frame', type: 'bf-type', rear: 'bf-rear', fork: 'bf-fork', travel: 'bf-travel', front: 'bf-front', back: 'bf-back', wheels: 'bf-wheels', ws: 'bf-ws', brakes: 'bf-brakes', drive: 'bf-drive' };
+    // The travel is asked only when it is not known: a fork from the list offers its own versions
+    function showVersions() {
+        const fork = B.find(B.FORKS, bike.fork);
+        const box = $('bf-versions-list');
+        $('bf-versions').hidden = !fork || fork.t.length < 2;
+        $('bf-travel-field').hidden = bike.fork !== 'other';
+        if (box.dataset.fork !== bike.fork) {
+            box.dataset.fork = bike.fork;
+            box.innerHTML = !fork ? '' : fork.t.map(n => `<label><input type="radio" name="version" value="${n}"><span>${mm(n)}</span></label>`).join('');
+        }
+        for (const radio of box.querySelectorAll('input')) radio.checked = Number(radio.value) === bike.travel;
+    }
 
     function showValues() {
-        for (const [key, id] of Object.entries(FIELDS)) {
-            const select = $(id);
-            select.value = bike[key];
-            // a saved part that is no longer in the catalog
-            if (select.selectedIndex < 0) {
-                select.selectedIndex = 0;
-                bike[key] = select.value;
-            }
-        }
+        COMBOS.forEach(c => c.sync());
+        $('bf-type').value = bike.type;
+        $('bf-rear').value = bike.rear;
+        $('bf-travel').value = bike.travel;
         for (const radio of form.elements.rider) radio.checked = radio.value === bike.rider;
+        const frame = B.resolve(bike);
         $('bf-custom').hidden = bike.frame !== 'custom';
         $('bf-rear-field').hidden = bike.type !== 'fs';
+        $('bf-shock-field').hidden = !frame || !frame.rear;
+        showVersions();
     }
 
     // ===== Changes =====
-    form.addEventListener('change', e => {
-        const key = Object.keys(FIELDS).find(k => FIELDS[k] === e.target.id) || (e.target.name === 'rider' ? 'rider' : null);
-        if (!key) return;
-        bike[key] = ['rear', 'travel'].includes(key) ? Number(e.target.value) : e.target.value;
-
-        if (key === 'frame' && bike.frame) {
-            const frame = B.resolve(bike);
-            if (!frame.custom) {
-                bike.travel = frame.fork;
-                bike.ws = frame.ws;
-                bike.fork = '';
-            }
-        }
-        if (key === 'fork' && bike.fork) {
-            const fork = B.find(B.FORKS, bike.fork);
-            bike.travel = Math.min(fork.max, Math.max(fork.min, bike.travel));
-        }
+    function change(patch) {
+        const next = { ...bike, ...patch };
+        const frame = B.resolve(next);
+        const stock = frame && !frame.custom ? frame.fork : null;
+        if ('frame' in patch && stock !== null) Object.assign(next, { fork: '', shock: '' });
+        // a new fork starts from the version closest to what the frame was built for
+        if (('frame' in patch || 'fork' in patch) && stock !== null && next.fork !== 'other') next.travel = stock;
+        bike = B.normalize(next);
         showValues();
-        if (bike.frame) {
-            const saved = B.save(bike);
-            render();
-            $('bf-saved').textContent = T(saved ? 'bk.saved' : 'bk.notSaved');
-        } else {
-            B.save(null);
-            render();
-        }
+        const saved = B.save(bike.frame ? bike : null);
+        render();
+        if (bike.frame) $('bf-saved').textContent = T(saved ? 'bk.saved' : 'bk.notSaved');
+    }
+
+    const FIELDS = { 'bf-type': 'type', 'bf-rear': 'rear', 'bf-travel': 'travel' };
+    form.addEventListener('change', e => {
+        const { id, name, value } = e.target;
+        if (FIELDS[id]) change({ [FIELDS[id]]: value });
+        else if (name === 'version') change({ travel: value });
+        else if (name === 'rider') change({ rider: value });
     });
     form.addEventListener('submit', e => e.preventDefault());
 
@@ -123,8 +226,7 @@
         $('bike-name').textContent = !has ? T('bk.noBike') : frame.custom ? T(frame.rear ? 'bk.ownFs' : 'bk.ownHt') : `${frame.brand} ${frame.name}`;
         $('bike-facts').textContent = !has ? '' : [
             frame.rear ? T('bk.factRear', { mm: frame.rear }) : T('bk.factHt'),
-            bike.travel ? T('bk.factFork', { mm: bike.travel }) : T('bk.rigid'),
-            bike.ws === 'mx' ? T('bk.mullet') : `${bike.ws}"`
+            bike.travel ? T('bk.factFork', { mm: bike.travel }) : T('bk.rigid')
         ].join(' · ');
 
         const note = forkNote();
@@ -146,8 +248,7 @@
         if (ev.riderCap < ev.cap) lines.push(T('bk.whyRider', { cap: `S${ev.cap}` }));
         else if (ev.limits.length) lines.push(T('bk.whyParts', { parts: ev.limits.map(p => T(`fit.why.${p}`)).join(', ') }));
         if (ev.downhill) lines.push(T('bk.whyHeavy'));
-        const missing = [['tires', !bike.front && !bike.back], ['brakes', !bike.brakes]].filter(m => m[1]).map(m => T(`fit.why.${m[0]}`));
-        if (missing.length) lines.push(T('bk.missing', { parts: missing.join(', ') }));
+        if (!bike.front && !bike.back) lines.push(T('bk.missing', { parts: T('fit.why.tires') }));
         $('bike-why').textContent = lines.join(' ');
         $('bike-why').hidden = !lines.length;
     }
@@ -171,117 +272,49 @@
     });
 
     // ===== Drawing =====
-    // A side view built from the chosen parts: travel changes the angles and the fork length,
-    // tires get thicker, a hardtail loses the shock, strong brakes get bigger discs.
-    // The part that limits the bike is drawn in the warning colour.
+    // bike-draw.js draws it from the chosen parts. The part that limits the bike gets the warning colour.
+    // The slider under it presses the suspension.
+    const press = $('bike-press');
+    let drawing = null;
+
     function drawBike(ev) {
-        const rearTravel = ev ? ev.frame.rear : 0;
-        const travel = ev ? ev.travel : 120;
-        const limited = new Set(ev && ev.riderCap >= ev.cap ? ev.limits : []);
-        const cls = (...parts) => (parts.some(p => limited.has(p)) ? ' is-limit' : '');
-        const pt = (p, q) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}${q ? ` L${q[0].toFixed(1)} ${q[1].toFixed(1)}` : ''}`;
-        const line = (p, q, c, width) => `<path d="M${pt(p, q)}" class="${c}" stroke-width="${width}"/>`;
-        const along = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-
-        const RADIUS = { '29': 74, '27.5': 70, '26': 66 };
-        const frontR = RADIUS[bike.ws === 'mx' ? '29' : bike.ws] || 74;
-        const rearR = RADIUS[bike.ws === 'mx' ? '27.5' : bike.ws] || 74;
-        const ground = 300;
-        const long = Math.max(rearTravel, travel);
-        const angle = (long >= 180 ? 62.5 : long >= 150 ? 64 : long >= 130 ? 66 : 68) * Math.PI / 180;
-        const up = [-Math.cos(angle), -Math.sin(angle)]; // along the fork, towards the handlebar
-        const from2 = (p, n) => [p[0] + up[0] * n, p[1] + up[1] * n];
-
-        const rearAxle = [112, ground - rearR];
-        const bb = [218, ground - 62 - (long >= 130 ? 4 : 0)];
-        const frontAxle = [404 + (long >= 150 ? 10 : 0), ground - frontR];
-        const crown = from2(frontAxle, 88 + travel * 0.16);
-        const headLow = from2(crown, 5);
-        const headTop = from2(headLow, 24);
-        const seatTop = [bb[0] - 25, bb[1] - (long >= 130 ? 76 : 92)];
-        const saddle = [seatTop[0] - 11, 92];
-        const stem = from2(headTop, 9);
-        const bar = [stem[0] + 13, stem[1] - 8];
-
-        const tire = (center, r, id, part) => {
-            const kind = B.tireClass(id) || 'trail';
-            const width = { xc: 7, trail: 10, gravity: 13 }[kind];
-            const knobs = { xc: '2 4', trail: '4 4', gravity: '6 5' }[kind];
-            const [x, y] = center;
-            const mid = r - width / 2;
-            const spokes = Array.from({ length: 14 }, (_, i) => {
-                const a = i * Math.PI / 7;
-                return `M${x.toFixed(1)} ${y.toFixed(1)}L${(x + Math.cos(a) * (r - width - 3)).toFixed(1)} ${(y + Math.sin(a) * (r - width - 3)).toFixed(1)}`;
-            }).join('');
-            const disc = { 2: 15, 4: 19, mech: 14 }[B.brakeType(bike.brakes)] || (bike.brakes === 'any-rim' ? 0 : 16);
-            return `<g class="bd-wheel">
-                <path d="${spokes}" class="bd-spoke"/>
-                <circle cx="${x}" cy="${y}" r="${r - width - 1}" class="bd-rim${cls('wheels')}"/>
-                <circle cx="${x}" cy="${y}" r="${mid}" class="bd-tire${cls(part)}" stroke-width="${width}"/>
-                <circle cx="${x}" cy="${y}" r="${r - 1}" class="bd-knobs${cls(part)}" stroke-width="3.5" stroke-dasharray="${knobs}"/>
-                ${disc ? `<circle cx="${x}" cy="${y}" r="${disc}" class="bd-disc${cls('brakes')}"/>` : ''}
-                <circle cx="${x}" cy="${y}" r="4.5" class="bd-hub"/></g>`;
+        const frame = ev ? ev.frame : { rear: 0, ws: '29' };
+        const shock = B.find(B.SHOCKS, bike.shock);
+        const shockClass = B.shockClass(bike.shock) || (frame.rear >= 180 ? 'gravity' : frame.rear >= 140 ? 'enduro' : 'trail');
+        drawing = {
+            ...frame,
+            travel: ev ? ev.travel : 120,
+            front: B.tireClass(bike.front) || 'trail',
+            back: B.tireClass(bike.back) || 'trail',
+            coil: shock ? shock.coil : frame.rear >= 180 && !bike.shock,
+            piggy: ['enduro', 'gravity'].includes(shockClass),
+            limits: new Set(ev && ev.riderCap >= ev.cap ? ev.limits : []),
+            label: escapeHtml(ev ? T('bk.drawingAria', { name: $('bike-name').textContent, facts: $('bike-facts').textContent }) : T('bk.noBike'))
         };
-
-        // fork: thin upper legs, thick lower legs; downhill forks run past the head tube
-        const legTop = from2(frontAxle, 46);
-        const stanchionTop = travel >= 180 ? from2(headTop, 4) : crown;
-        const side = travel >= 180 ? 7 : 0; // the legs stand in front of the head tube
-        const shift = p => [p[0] + side, p[1] + side * 0.35];
-        const fork = !travel
-            ? line(frontAxle, crown, `bd-lower${cls('rigid')}`, 7)
-            : line(shift(from2(frontAxle, 30)), shift(stanchionTop), `bd-stanchion${cls('fork')}`, travel >= 150 ? 8 : 6)
-              + line(frontAxle, shift(legTop), `bd-lower${cls('fork')}`, travel >= 150 ? 13 : 10)
-              + (travel >= 180 ? line(headTop, shift(headTop), 'bd-lower', 9) + line(crown, shift(crown), 'bd-lower', 9) : '');
-
-        const F = `bd-frame${cls('hardtail')}`;
-        let rearEnd;
-        if (!rearTravel) {
-            rearEnd = line(rearAxle, bb, F, 7) + line(rearAxle, along(seatTop, bb, 0.12), F, 5);
-        } else {
-            const rocker = [bb[0] - 4, bb[1] - 52];
-            const shockEnd = along(headLow, bb, 0.42);
-            const pivot = [bb[0] + 5, bb[1] - 16];
-            const shockStart = [rocker[0] + 14, rocker[1] - 4];
-            const S = cls('rear');
-            const coil = rearTravel >= 165;
-            rearEnd = line(rearAxle, pivot, F, 8)
-                + line(rearAxle, [rocker[0] - 14, rocker[1] - 1], F, 6)
-                + line(shockStart, shockEnd, `bd-stanchion${S}`, 5)
-                + line(shockStart, along(shockStart, shockEnd, 0.62), coil ? `bd-coil${S}` : `bd-shock${S}`, coil ? 15 : 13)
-                + line([rocker[0] - 14, rocker[1] - 1], shockStart, F, 9)
-                + `<circle cx="${rocker[0]}" cy="${rocker[1]}" r="3.5" class="bd-hub"/><circle cx="${pivot[0]}" cy="${pivot[1]}" r="3.5" class="bd-hub"/>`;
-        }
-        const main = line(bb, headLow, F, 12)
-            + line(along(seatTop, bb, 0.1), headTop, F, 9)
-            + line(bb, seatTop, F, 9)
-            + line(headLow, headTop, F, 14);
-        const crank = [bb[0] + 24, bb[1] + 15];
-        const cassette = 17;
-
-        const label = (x, y, text, part) => `<text x="${x}" y="${y}" class="bd-label${cls(part)}">${escapeHtml(text)}</text>`;
-        $('bike-drawing').innerHTML = `
-            <svg viewBox="0 58 520 272" role="img" aria-label="${escapeHtml(ev ? T('bk.drawingAria', { name: $('bike-name').textContent, facts: $('bike-facts').textContent }) : T('bk.noBike'))}" class="${ev ? '' : 'is-empty'}">
-                <path d="M20 ${ground + 1}H500" class="bd-ground"/>
-                ${tire(rearAxle, rearR, bike.back, 'tires')}
-                ${tire(frontAxle, frontR, bike.front, 'tires')}
-                <path d="M${rearAxle[0]} ${rearAxle[1] - cassette}L${bb[0]} ${bb[1] - 13}M${rearAxle[0]} ${rearAxle[1] + cassette}L${bb[0]} ${bb[1] + 13}" class="bd-chain"/>
-                <circle cx="${rearAxle[0]}" cy="${rearAxle[1]}" r="${cassette}" class="bd-cassette"/>
-                ${fork}
-                ${rearEnd}
-                ${line(seatTop, [saddle[0] + 6, saddle[1] + 5], 'bd-post', 6)}
-                <path d="M${saddle[0] - 22} ${saddle[1] - 1}Q${saddle[0] + 4} ${saddle[1] + 3} ${saddle[0] + 34} ${saddle[1] + 3}" class="bd-saddle"/>
-                ${main}
-                ${line(headTop, stem, 'bd-post', 8)}
-                ${line(stem, bar, 'bd-post', 7)}
-                <circle cx="${bar[0]}" cy="${bar[1]}" r="6" class="bd-grip"/>
-                <circle cx="${bb[0]}" cy="${bb[1]}" r="14" class="bd-ring"/>
-                ${line(bb, crank, 'bd-post', 6)}
-                <path d="M${crank[0] - 11} ${crank[1] + 1}h22" class="bd-pedal"/>
-                ${ev && rearTravel ? label(rearAxle[0], ground + 24, `${rearTravel} mm`, 'rear') : ''}
-                ${ev ? label(frontAxle[0], ground + 24, mm(travel), travel ? 'fork' : 'rigid') : ''}
-            </svg>`;
+        $('bike-drawing').classList.toggle('is-empty', !ev);
+        $('bike-press-field').hidden = !ev || !(ev.travel || frame.rear);
+        $('bike-scheme').hidden = !ev;
+        const scheme = ev && frame.rear ? `${T(frame.custom ? 'bk.schemeOwn' : 'bk.scheme')} ` : '';
+        $('bike-scheme').textContent = scheme + T('bk.approx');
+        showPress();
     }
+
+    function showPress() {
+        const part = $('bike-press-field').hidden ? 0 : Number(press.value) / 100;
+        $('bike-drawing').innerHTML = window.mtbDraw.draw(drawing, part);
+        const mmNow = [
+            drawing.rear ? T('bk.factRear', { mm: Math.round(drawing.rear * part) }) : '',
+            drawing.travel ? T('bk.factFork', { mm: Math.round(drawing.travel * part) }) : ''
+        ].filter(Boolean).join(' · ');
+        $('bike-press-value').textContent = `${press.value}%`;
+        press.setAttribute('aria-valuetext', `${press.value}%, ${mmNow}`);
+    }
+
+    let frameAsked = 0;
+    press.addEventListener('input', () => {
+        cancelAnimationFrame(frameAsked);
+        frameAsked = requestAnimationFrame(showPress);
+    });
 
     document.addEventListener('mtb:langchange', () => { fillLists(); render(); });
     fillLists();

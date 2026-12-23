@@ -38,13 +38,23 @@
                 <div class="bike-card bike-picture">
                     <h2 class="bike-name" id="bike-name" aria-live="polite"></h2>
                     <div id="bike-drawing" class="bike-drawing"></div>
+                    <div class="bike-press" id="bike-press-field" hidden>
+                        <label for="bike-press" data-i18n="bk.press">Press the suspension</label>
+                        <input type="range" id="bike-press" min="0" max="100" step="1" value="0" autocomplete="off">
+                        <output id="bike-press-value" for="bike-press">0%</output>
+                    </div>
                     <p class="bike-facts" id="bike-facts"></p>
+                    <p class="bf-hint" id="bike-scheme" hidden></p>
                 </div>
 
                 <form id="bike-form" class="bike-card bike-form" novalidate>
+                    <p class="bf-hint bf-wide" data-i18n="bk.typeHint">Open a list or start typing the model name.</p>
                     <div class="ts-field bf-wide">
                         <label for="bf-frame" data-i18n="bk.frame">Bike or frame</label>
-                        <select id="bf-frame"></select>
+                        <div class="combo">
+                            <input type="text" id="bf-frame" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-frame-list" autocomplete="off" spellcheck="false" placeholder="Choose your bike…" data-i18n-placeholder="bk.choose">
+                            <ul id="bf-frame-list" class="combo-list" role="listbox" aria-label="Bike or frame" data-i18n-aria-label="bk.frame" hidden></ul>
+                        </div>
                     </div>
                     <div class="bf-wide bf-custom" id="bf-custom" hidden>
                         <div class="ts-field">
@@ -59,38 +69,45 @@
                             <select id="bf-rear"></select>
                         </div>
                     </div>
-                    <div class="ts-field">
+                    <div class="ts-field bf-wide">
                         <label for="bf-fork" data-i18n="bk.fork">Fork</label>
-                        <select id="bf-fork"></select>
+                        <div class="combo">
+                            <input type="text" id="bf-fork" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-fork-list" autocomplete="off" spellcheck="false">
+                            <ul id="bf-fork-list" class="combo-list" role="listbox" aria-label="Fork" data-i18n-aria-label="bk.fork" hidden></ul>
+                        </div>
                     </div>
-                    <div class="ts-field">
+                    <!-- a fork from the list: only the travel versions it is made in -->
+                    <fieldset class="ts-field bf-wide bf-versions" id="bf-versions" hidden>
+                        <legend data-i18n="bk.forkTravel">Fork travel</legend>
+                        <div id="bf-versions-list"></div>
+                    </fieldset>
+                    <!-- a fork that is not on the list -->
+                    <div class="ts-field bf-wide" id="bf-travel-field" hidden>
                         <label for="bf-travel" data-i18n="bk.forkTravel">Fork travel</label>
-                        <select id="bf-travel" aria-describedby="bf-travel-note"></select>
+                        <select id="bf-travel"></select>
                     </div>
                     <p class="bf-note bf-wide" id="bf-travel-note" role="status" hidden></p>
+                    <div class="ts-field bf-wide" id="bf-shock-field" hidden>
+                        <label for="bf-shock" data-i18n="bk.shock">Rear shock</label>
+                        <div class="combo">
+                            <input type="text" id="bf-shock" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-shock-list" autocomplete="off" spellcheck="false">
+                            <ul id="bf-shock-list" class="combo-list" role="listbox" aria-label="Rear shock" data-i18n-aria-label="bk.shock" hidden></ul>
+                        </div>
+                        <p class="bf-hint" data-i18n="bk.shockHint">Rear travel depends on the frame. The shock tells us how hard a trail the bike can take.</p>
+                    </div>
                     <div class="ts-field">
                         <label for="bf-front" data-i18n="bk.front">Front tire</label>
-                        <select id="bf-front"></select>
+                        <div class="combo">
+                            <input type="text" id="bf-front" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-front-list" autocomplete="off" spellcheck="false">
+                            <ul id="bf-front-list" class="combo-list" role="listbox" aria-label="Front tire" data-i18n-aria-label="bk.front" hidden></ul>
+                        </div>
                     </div>
                     <div class="ts-field">
                         <label for="bf-back" data-i18n="bk.back">Rear tire</label>
-                        <select id="bf-back"></select>
-                    </div>
-                    <div class="ts-field">
-                        <label for="bf-wheels" data-i18n="bk.wheels">Wheels</label>
-                        <select id="bf-wheels"></select>
-                    </div>
-                    <div class="ts-field">
-                        <label for="bf-ws" data-i18n="bk.size">Wheel size</label>
-                        <select id="bf-ws"></select>
-                    </div>
-                    <div class="ts-field">
-                        <label for="bf-brakes" data-i18n="bk.brakes">Brakes</label>
-                        <select id="bf-brakes"></select>
-                    </div>
-                    <div class="ts-field">
-                        <label for="bf-drive" data-i18n="bk.drive">Gears</label>
-                        <select id="bf-drive"></select>
+                        <div class="combo">
+                            <input type="text" id="bf-back" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-back-list" autocomplete="off" spellcheck="false">
+                            <ul id="bf-back-list" class="combo-list" role="listbox" aria-label="Rear tire" data-i18n-aria-label="bk.back" hidden></ul>
+                        </div>
                     </div>
                     <fieldset class="ts-field ts-mode bf-wide bf-rider">
                         <legend data-i18n="bk.rider">Your level</legend>
@@ -98,7 +115,7 @@
                         <label><input type="radio" name="rider" value="mid" checked> <span data-i18n="bk.riderMid">Intermediate</span></label>
                         <label><input type="radio" name="rider" value="pro"> <span data-i18n="bk.riderPro">Experienced</span></label>
                     </fieldset>
-                    <p class="bf-save bf-wide"><span id="bf-saved" role="status"></span> <button type="button" class="tf-link" id="bf-clear" hidden data-i18n="bk.clear">Remove this bike</button></p>
+                    <p class="bf-save bf-wide"><span id="bf-saved" role="status"></span><span id="bf-found" class="visually-hidden" role="status"></span> <button type="button" class="tf-link" id="bf-clear" hidden data-i18n="bk.clear">Remove this bike</button></p>
                 </form>
 
                 <div class="bike-card bike-result">
@@ -159,6 +176,7 @@
     <script src="config.js"></script>
     <script src="account.js"></script>
     <script src="bike.js"></script>
+    <script src="bike-draw.js"></script>
     <script src="bike-builder.js"></script>
 </body>
 </html>
