@@ -29,7 +29,9 @@
     const areasText = document.getElementById('tf-areas-text');
     const submitBtn = form.querySelector('button[type="submit"]');
     const cityWeatherEl = document.getElementById('city-weather');
-    const finderEl = document.getElementById('trail-finder');
+    const resultsSection = document.getElementById('results-section');
+    const homeBlocks = document.querySelectorAll('.home-block'); // shown only before the first search
+    const placeCards = [...document.querySelectorAll('.place-card')];
 
     // ===== Map =====
     const map = L.map('trail-map', { scrollWheelZoom: false }).setView([50.78, 15.6], 6);
@@ -313,15 +315,21 @@
         }
     }
 
-    // The map is hidden until the first search. Leaflet measures its box only when shown.
+    // The results are hidden until the first search. Leaflet measures its box only when shown.
     function revealMap() {
-        if (!finderEl.hidden) return;
-        finderEl.hidden = false;
+        if (!resultsSection.hidden) return;
+        resultsSection.hidden = false;
+        resultsSection.querySelector('.container').prepend(statusEl);
+        homeBlocks.forEach(el => { el.hidden = true; });
         map.invalidateSize();
     }
 
     // Bring the status line (and what follows it: weather, filters, map) to the top of the screen
     function scrollToResults() {
+        if (resultsSection.hidden) { // still under the search form
+            statusEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            return;
+        }
         const header = document.querySelector('.main-header');
         const offset = (header ? header.offsetHeight : 0) + 12;
         const top = statusEl.getBoundingClientRect().top;
@@ -680,6 +688,33 @@
             <p class="mtb-tip cw-tip"><strong>${T('tr.tip')}</strong> ${escapeHtml(rideAdvice(c, rain))}</p>`;
     }
 
+    // Weather now on the "popular places" cards: one request for all of them
+    let placesWeather = null;
+    async function loadPlacesWeather() {
+        try {
+            const params = new URLSearchParams({
+                latitude: placeCards.map(c => c.dataset.lat).join(','),
+                longitude: placeCards.map(c => c.dataset.lon).join(','),
+                current: 'temperature_2m,weather_code'
+            });
+            const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+            if (!res.ok) return;
+            placesWeather = (await res.json()).map(w => w.current);
+            renderPlaces();
+        } catch (e) { /* the cards work without the weather */ }
+    }
+
+    function renderPlaces() {
+        placeCards.forEach((card, i) => {
+            card.querySelector('.place-count').textContent = T('home.count', { count: card.dataset.count });
+            const now = placesWeather && placesWeather[i];
+            if (!now) return;
+            const box = card.querySelector('.place-weather');
+            box.innerHTML = `<strong>${Math.round(now.temperature_2m)}°C</strong> ${escapeHtml(window.i18n.weather(now.weather_code))}`;
+            box.hidden = false;
+        });
+    }
+
     // Weather on the selected trail
     async function loadWeather(t) {
         const box = detailsEl.querySelector('#weather-box span');
@@ -797,7 +832,8 @@
         const city = cityInput.value.trim();
         if (!city) {
             setStatus(() => T('tr.enterCity'), true);
-            cityInput.focus();
+            cityInput.focus({ preventScroll: true });
+            statusEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             return;
         }
         const mode = form.querySelector('input[name="mode"]:checked').value;
@@ -825,12 +861,20 @@
     });
     resetBtn.addEventListener('click', resetFilters);
 
-    document.querySelectorAll('.quick-cities [data-city]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            cityInput.value = btn.dataset.city;
+    renderPlaces();
+    for (const card of placeCards) {
+        card.addEventListener('click', () => {
+            cityInput.value = card.dataset.city;
             form.requestSubmit();
         });
-    });
+    }
+    // Ask for the weather only when the cards are about to be seen
+    const placesObserver = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        placesObserver.disconnect();
+        loadPlacesWeather();
+    }, { rootMargin: '300px' });
+    if (placeCards.length) placesObserver.observe(placeCards[0]);
 
     // Re-render everything that was built in JavaScript when the language changes.
     document.addEventListener('mtb:langchange', () => {
@@ -843,6 +887,7 @@
         renderAreasNote();
         if (trails.length) applyFilter();
         renderCityWeather();
+        renderPlaces();
         const selected = trails.find(t => t.id === selectedId);
         if (selected && !detailsEl.hidden) renderDetails(selected);
     });

@@ -424,18 +424,63 @@ h3 { font-size: 1.3rem; font-weight: 600; }
 .map-lead { max-width: 620px; margin-bottom: 1.6rem; font-size: 1.1rem; color: var(--muted); }
 .map-hero .trail-search { background: rgba(26, 31, 26, 0.94); border-color: var(--line-strong); }
 
-.quick-cities { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-top: 0.9rem; color: var(--muted); font-size: 0.92rem; }
-.chip {
-    padding: 6px 12px;
-    font: 500 0.9rem/1.2 var(--font-body);
-    color: var(--text);
-    background: rgba(26, 31, 26, 0.85);
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
+.map-hero .trail-status { margin: 0.9rem 0 0; min-height: 1.6em; scroll-margin: 90px 0 16px; }
+
+/* Before the first search the hero fills the screen below the header */
+.map-hero:has(.hero-more:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 73px);
+    min-height: calc(100svh - 73px);
+    padding-bottom: 1.4rem;
 }
-.chip:hover { border-color: var(--accent); color: var(--accent); }
+.map-hero:has(.hero-more:not([hidden])) .map-hero-content { width: 100%; margin-top: auto; margin-bottom: auto; }
+.hero-more {
+    position: relative;
+    z-index: 2;
+    align-self: center;
+    margin-top: 1rem;
+    padding: 0.4rem 0.8rem;
+    color: var(--muted);
+    text-decoration: none;
+    border-radius: 6px;
+}
+.hero-more:hover { color: var(--accent); }
+.hero-more [aria-hidden] { color: var(--accent); }
+.home-block[hidden] { display: none; }
+
+.home-section { padding: clamp(2.8rem, 8vh, 5rem) 0; scroll-margin-top: 73px; }
+.home-section-alt { background: var(--bg-2); border-top: 1px solid var(--line); }
+.home-section .section-lead { margin-bottom: 1.6rem; }
+
+.places-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.place-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.3rem 1.4rem;
+    font: 400 0.95rem/1.5 var(--font-body);
+    text-align: left;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+.place-card:hover { border-color: var(--accent); }
+.place-name {
+    font: 600 1.35rem/1.2 var(--font-head);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+}
+.place-count { color: var(--accent); font-weight: 600; }
+.place-weather strong { color: var(--text); }
+.place-weather[hidden] { display: none; }
+
+.steps { list-style: none; }
+.step-num { font: 700 2rem/1 var(--font-head); color: var(--accent); }
 
 .map-section { padding: 1.2rem 0 2rem; }
 
@@ -755,7 +800,6 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     gap: 1.2rem;
     align-items: start;
 }
-.trail-finder[hidden] { display: none; }
 .trail-map-wrap { position: relative; }
 .trail-map {
     height: var(--map-h);
@@ -1024,6 +1068,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     .trail-results { max-height: 520px; }
     .project-goal .container { grid-template-columns: 1fr; gap: 0.5rem; }
     .map-info-section { grid-template-columns: 1fr; }
+    .places-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .city-weather { grid-template-columns: 1fr 1fr; }
     .city-weather .cw-days { grid-column: 1 / -1; grid-row: 2; }
 }
@@ -1034,6 +1079,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 }
 @media (max-width: 600px) {
     .trail-search { grid-template-columns: 1fr; }
+    .places-grid { grid-template-columns: 1fr; gap: 0.7rem; }
     .trail-finder { --map-h: 62vh; }
     .city-weather { grid-template-columns: 1fr; }
     .city-weather .cw-days { grid-row: auto; }
@@ -1074,7 +1120,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .theme-hc .main-header nav ul li a { color: #ffeb00; }
 .theme-hc .main-header nav ul li a.login { color: #000; }
 .theme-hc .map-hero, .theme-hc .page-band, .theme-hc .trails-cta, .theme-hc .project-goal { background: #000; }
-.theme-hc .chip, .theme-hc .map-hero .trail-search { background: #000; }
+.theme-hc .map-hero .trail-search { background: #000; }
 .theme-hc .map-hero { background-image: none; }
 .theme-hc input, .theme-hc textarea, .theme-hc select { background: #000; color: #ffeb00; border-color: #ffeb00; }
 .theme-hc input::placeholder, .theme-hc textarea::placeholder { color: rgba(255, 235, 0, 0.85); }

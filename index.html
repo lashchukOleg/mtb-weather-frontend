@@ -50,21 +50,15 @@
                     </fieldset>
                     <button type="submit" class="btn ts-submit" data-i18n="tr.searchBtn">Search trails</button>
                 </form>
-                <p class="quick-cities"><span data-i18n="map.try">Try:</span>
-                    <button type="button" class="chip" data-city="Szklarska Poręba">Szklarska Poręba</button>
-                    <button type="button" class="chip" data-city="Karpacz">Karpacz</button>
-                    <button type="button" class="chip" data-city="Bielsko-Biała">Bielsko-Biała</button>
-                    <button type="button" class="chip" data-city="Zakopane">Zakopane</button>
-                    <button type="button" class="chip" data-city="Harrachov">Harrachov</button>
-                    <button type="button" class="chip" data-city="Špindlerův Mlýn">Špindlerův Mlýn</button>
-                </p>
+                <!-- trails.js moves the status line above the map when the results open -->
+                <p id="trail-status" class="trail-status" role="status" aria-live="polite"></p>
             </div>
+            <a class="hero-more home-block" href="#places"><span data-i18n="home.places">Popular places</span> <span aria-hidden="true">↓</span></a>
         </section>
 
-        <section class="map-section" aria-labelledby="results-title">
+        <!-- hidden until the first search: trails.js shows it and hides the .home-block sections -->
+        <section class="map-section" id="results-section" aria-labelledby="results-title" hidden>
             <div class="container">
-                <p id="trail-status" class="trail-status" role="status" aria-live="polite"></p>
-
                 <section id="city-weather" class="city-weather" hidden aria-live="polite"></section>
 
                 <!-- Filters for the found trails. trails.js builds the buttons and their option lists. -->
@@ -77,8 +71,7 @@
                     </p>
                 </div>
 
-                <!-- hidden until the first search: trails.js shows it -->
-                <div class="trail-finder" id="trail-finder" hidden>
+                <div class="trail-finder" id="trail-finder">
                     <div class="trail-map-wrap">
                         <div id="trail-map" class="trail-map" role="region" aria-label="Map with found trails" data-i18n-aria-label="tr.mapAria"></div>
                     </div>
@@ -90,6 +83,69 @@
                 </div>
                 <p class="trail-note" data-i18n-html="tr.note">Always follow local signs and rules: trail access can change. Trail data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, weather © <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
                 <p class="guide-link" data-i18n-html="map.guideLink">What do S0–S5 and the colours mean? <a href="guide.html">Read the trail guide →</a></p>
+            </div>
+        </section>
+
+        <section class="home-section home-block" id="places" aria-labelledby="places-title">
+            <div class="container">
+                <h2 id="places-title" data-i18n="home.places">Popular places</h2>
+                <p class="section-lead" data-i18n="home.placesText">Choose a place to see its trails on the map.</p>
+                <!-- data-count: marked MTB trails within 10 km, rounded down (December 2026) -->
+                <div class="places-grid">
+                    <button type="button" class="place-card" data-city="Szklarska Poręba" data-count="60" data-lat="50.8275" data-lon="15.5222">
+                        <span class="place-name">Szklarska Poręba</span>
+                        <span class="place-count"></span>
+                        <span class="place-weather" hidden></span>
+                    </button>
+                    <button type="button" class="place-card" data-city="Karpacz" data-count="80" data-lat="50.7774" data-lon="15.7556">
+                        <span class="place-name">Karpacz</span>
+                        <span class="place-count"></span>
+                        <span class="place-weather" hidden></span>
+                    </button>
+                    <button type="button" class="place-card" data-city="Bielsko-Biała" data-count="40" data-lat="49.8225" data-lon="19.0444">
+                        <span class="place-name">Bielsko-Biała</span>
+                        <span class="place-count"></span>
+                        <span class="place-weather" hidden></span>
+                    </button>
+                    <button type="button" class="place-card" data-city="Zakopane" data-count="20" data-lat="49.2992" data-lon="19.9496">
+                        <span class="place-name">Zakopane</span>
+                        <span class="place-count"></span>
+                        <span class="place-weather" hidden></span>
+                    </button>
+                    <button type="button" class="place-card" data-city="Harrachov" data-count="50" data-lat="50.7721" data-lon="15.4314">
+                        <span class="place-name">Harrachov</span>
+                        <span class="place-count"></span>
+                        <span class="place-weather" hidden></span>
+                    </button>
+                    <button type="button" class="place-card" data-city="Špindlerův Mlýn" data-count="50" data-lat="50.7261" data-lon="15.6094">
+                        <span class="place-name">Špindlerův Mlýn</span>
+                        <span class="place-count"></span>
+                        <span class="place-weather" hidden></span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="home-section home-section-alt home-block" aria-labelledby="how-title">
+            <div class="container">
+                <h2 id="how-title" data-i18n="home.how">How it works</h2>
+                <ol class="map-info-section steps">
+                    <li class="info-card-modern">
+                        <span class="step-num" aria-hidden="true">1</span>
+                        <h3 data-i18n="home.step1">Enter a town</h3>
+                        <p data-i18n="home.step1Text">We look for public MTB trails within the radius you choose, anywhere in the world.</p>
+                    </li>
+                    <li class="info-card-modern">
+                        <span class="step-num" aria-hidden="true">2</span>
+                        <h3 data-i18n="home.step2">Choose a trail</h3>
+                        <p data-i18n="home.step2Text">Filter by difficulty, length and discipline. Every trail has a short description.</p>
+                    </li>
+                    <li class="info-card-modern">
+                        <span class="step-num" aria-hidden="true">3</span>
+                        <h3 data-i18n="home.step3">Check the weather</h3>
+                        <p data-i18n="home.step3Text">See the forecast for the trail and a tip on whether the conditions are good for riding.</p>
+                    </li>
+                </ol>
             </div>
         </section>
     </main>
