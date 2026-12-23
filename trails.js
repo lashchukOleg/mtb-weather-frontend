@@ -51,6 +51,21 @@
     let lastMode = 'official'; // search mode of the shown results
     let lastRadius = 10;
 
+    // My bike (bike.js): without a saved bike nothing about the list changes
+    const bikeRow = document.getElementById('bike-row');
+    let bike = null;
+    let bikeEval = null;
+    let bikeOnly = false; // show only the trails that match the bike
+    function readBike() {
+        bike = window.mtbBike ? window.mtbBike.load() : null;
+        bikeEval = bike ? window.mtbBike.evaluate(bike) : null;
+        if (!bike) bikeOnly = false;
+    }
+    readBike();
+    const fitOf = t => (bikeEval ? window.mtbBike.match(t, bikeEval) : null);
+    const FIT_ORDER = { ok: 0, edge: 1, unknown: 2, no: 3 };
+    const FIT_MARK = { ok: '✓', edge: '~', no: '✕' };
+
     // ===== Helpers =====
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -156,11 +171,12 @@
     }
 
     function passes(t, skipKey) {
+        if (bikeOnly && skipKey !== 'fit' && fitOf(t).v !== 'ok') return false;
         return FILTER_GROUPS.every(g => g.key === skipKey || !selected[g.key].size || selected[g.key].has(g.value(t)));
     }
 
     function anyFilter() {
-        return FILTER_GROUPS.some(g => selected[g.key].size > 0);
+        return bikeOnly || FILTER_GROUPS.some(g => selected[g.key].size > 0);
     }
 
     function filterNote(key) {
@@ -206,8 +222,55 @@
             }
             noteEl.hidden = !note;
         }
+        renderBikeRow();
         shownEl.textContent = T('tf.shown', { shown: visibleCount, total: trails.length });
         resetBtn.hidden = !anyFilter();
+    }
+
+    // ===== My bike =====
+    function bikeName() {
+        const frame = bikeEval.frame;
+        return frame.custom ? T(frame.rear ? 'bk.ownFs' : 'bk.ownHt') : `${frame.brand} ${frame.name}`;
+    }
+
+    // The search goes along, so the builder can bring the rider back to the same place
+    function builderUrl() {
+        const params = new URLSearchParams();
+        if (lastCity) params.set('city', lastCity);
+        if (lastMode === 'all') params.set('mode', 'all');
+        if (lastRadius !== 10) params.set('radius', lastRadius);
+        const query = params.toString();
+        return `bike.html${query ? `?${query}` : ''}`;
+    }
+
+    function fitReason(fit) {
+        return fit.why.map(part => T(`fit.why.${part}`)).join(', ');
+    }
+
+    function renderBikeRow() {
+        if (!window.mtbBike) return;
+        if (!bike) {
+            bikeRow.innerHTML = `<span>${escapeHtml(T('fit.invite'))}</span> <a href="${escapeHtml(builderUrl())}">${escapeHtml(T('fit.inviteLink'))}</a>`;
+            return;
+        }
+        const n = { ok: 0, edge: 0, no: 0, unknown: 0 };
+        for (const t of trails) if (passes(t, 'fit')) n[fitOf(t).v]++;
+        // Keep the switch in place while its texts change, so the keyboard focus is not lost
+        if (!bikeRow.querySelector('#bike-only')) {
+            bikeRow.innerHTML = `
+                <span class="bike-row-name"><span class="bike-row-label"></span> <strong></strong> <a></a></span>
+                <span class="bike-row-counts"></span>
+                <label class="bike-only"><input type="checkbox" id="bike-only"> <span></span></label>`;
+        }
+        bikeRow.querySelector('.bike-row-label').textContent = T('fit.myBike');
+        bikeRow.querySelector('strong').textContent = bikeName();
+        const link = bikeRow.querySelector('a');
+        link.href = builderUrl();
+        link.textContent = T('fit.change');
+        bikeRow.querySelector('.bike-row-counts').innerHTML = ['ok', 'edge', 'no', 'unknown']
+            .filter(v => n[v]).map(v => `<span class="fit fit-${v}">${FIT_MARK[v] ? `${FIT_MARK[v]} ` : ''}${escapeHtml(T(`fit.${v}`))}: ${n[v]}</span>`).join('');
+        bikeRow.querySelector('#bike-only').checked = bikeOnly;
+        bikeRow.querySelector('.bike-only span').textContent = T('fit.only');
     }
 
     // Filters live in the address too (index.html?disc=downhill&kind=mtb), so a link can preset them.
@@ -216,6 +279,7 @@
             const values = (params.get(g.key) || '').split(',').filter(v => g.options.includes(v));
             selected[g.key] = new Set(values);
         }
+        bikeOnly = !!bike && params.get('fit') === '1';
     }
 
     function writeFilterParams() {
@@ -225,13 +289,15 @@
             if (picked.length) url.searchParams.set(g.key, picked.join(','));
             else url.searchParams.delete(g.key);
         }
+        if (bikeOnly) url.searchParams.set('fit', '1'); else url.searchParams.delete('fit');
         history.replaceState(null, '', url.pathname + url.search.replace(/%2C/gi, ',') + url.hash);
     }
 
     function presetSummary() {
-        return FILTER_GROUPS.filter(g => selected[g.key].size)
-            .map(g => `${T(g.title)}: ${g.options.filter(v => selected[g.key].has(v)).map(g.label).join(', ')}`)
-            .join('; ');
+        const list = FILTER_GROUPS.filter(g => selected[g.key].size)
+            .map(g => `${T(g.title)}: ${g.options.filter(v => selected[g.key].has(v)).map(g.label).join(', ')}`);
+        if (bikeOnly) list.unshift(`${T('fit.only')} (${bikeName()})`);
+        return list.join('; ');
     }
 
     // Nothing passes the filters: offer to clear them or to search a wider area.
@@ -267,6 +333,7 @@
 
     function resetFilters() {
         for (const g of FILTER_GROUPS) selected[g.key].clear();
+        bikeOnly = false;
         filtersChanged();
     }
 
@@ -368,7 +435,7 @@
             const layer = L.polyline(t.lines, {
                 color: LEVEL_COLORS[t.difficulty.level] || LEVEL_COLORS.unknown,
                 weight: t.official ? 5 : 4,
-                opacity: 0.85,
+                opacity: lineOpacity(t),
                 dashArray: t.difficulty.level === 'unknown' && !t.official ? '6 6' : null
             });
             layer.bindTooltip(escapeHtml(trailName(t)), { sticky: true });
@@ -410,6 +477,7 @@
 
     function applyFilter() {
         const visible = trails.filter(t => passes(t));
+        if (bike) visible.sort((a, b) => FIT_ORDER[fitOf(a).v] - FIT_ORDER[fitOf(b).v]);
         const visibleIds = new Set(visible.map(t => t.id));
 
         for (const t of trails) {
@@ -426,11 +494,23 @@
                     <span class="trail-item-body">
                         <strong>${escapeHtml(trailName(t))}</strong>
                         <span class="trail-item-meta">${escapeHtml(kindLabel(t))} · ${t.lengthKm} km · ${escapeHtml(difficultyLabel(t))}${t.discipline && t.discipline.by !== 'route' ? ` · ${escapeHtml(disciplineLabel(t))}` : ''}</span>
+                        ${fitBadge(t)}
                     </span>
                     ${favoriteIds.has(t.id) ? `<span class="fav-mark" title="${escapeHtml(T('tr.inFav'))}" aria-label="${escapeHtml(T('tr.inFav'))}">★</span>` : ''}
                 </button>
             </li>`).join('') || emptyListHtml();
         updateFilterUi(visible.length);
+    }
+
+    function fitBadge(t) {
+        const fit = fitOf(t);
+        return fit && FIT_MARK[fit.v] ? `<span class="fit fit-${fit.v}">${FIT_MARK[fit.v]} ${escapeHtml(T(`fit.${fit.v}`))}</span>` : '';
+    }
+
+    // Lines of trails that do not suit the bike are fainter
+    function lineOpacity(t) {
+        const fit = fitOf(t);
+        return fit && fit.v === 'no' ? 0.4 : 0.85;
     }
 
     // ===== Trail details =====
@@ -483,6 +563,7 @@
                 <p><strong>${escapeHtml(T('ds.title'))}</strong> ${escapeHtml(summaryText(t))} <span id="terrain-text">${escapeHtml(T('ds.terrainLoading'))}</span></p>
                 ${t.description ? `<p class="details-desc"><strong>${escapeHtml(T('ds.osm'))}</strong> ${escapeHtml(t.description)}</p>` : ''}
             </div>
+            ${fitBlock(t)}
             <div class="details-block" id="weather-box"><strong>${T('tr.weatherOn')}</strong> <span>${T('tr.weatherLoading')}</span></div>
             <div class="details-actions">
                 <button type="button" class="btn btn-small" id="fav-btn">${T(isFav ? 'tr.removeFav' : 'tr.saveFav')}</button>
@@ -503,6 +584,15 @@
         loadWeather(t);
     }
 
+    function fitBlock(t) {
+        const fit = fitOf(t);
+        if (!fit) return '';
+        const reason = fitReason(fit);
+        return `<div class="details-block details-fit"><strong>${escapeHtml(bikeName())}:</strong>
+            <span class="fit fit-${fit.v}">${FIT_MARK[fit.v] ? `${FIT_MARK[fit.v]} ` : ''}${escapeHtml(T(`fit.${fit.v}`))}</span>
+            ${reason ? `<span class="fit-reason">${escapeHtml(T(fit.v === 'unknown' ? 'fit.unknownWhy' : 'fit.reason', { reason }))}</span>` : ''}</div>`;
+    }
+
     function hideDetails() {
         detailsEl.hidden = true;
         sideEl.classList.remove('show-details');
@@ -514,7 +604,7 @@
         selectedId = null;
         for (const [lid, layer] of layers) {
             const tr = trails.find(x => x.id === lid);
-            layer.setStyle({ weight: tr.official ? 5 : 4, opacity: 0.85 });
+            layer.setStyle({ weight: tr.official ? 5 : 4, opacity: lineOpacity(tr) });
         }
         applyFilter();
         resultsEl.scrollTop = listScroll;
@@ -860,6 +950,18 @@
         }
     });
     resetBtn.addEventListener('click', resetFilters);
+    bikeRow.addEventListener('change', e => {
+        if (e.target.id !== 'bike-only') return;
+        bikeOnly = e.target.checked;
+        filtersChanged();
+    });
+    // Coming back with the browser's Back button after changing the bike
+    window.addEventListener('pageshow', e => {
+        if (!e.persisted) return;
+        readBike();
+        bikeRow.innerHTML = '';
+        if (trails.length) applyFilter();
+    });
 
     renderPlaces();
     for (const card of placeCards) {

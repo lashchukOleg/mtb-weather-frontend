@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="title.bike">My bike - MTB Weather</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="main-header">
+        <nav class="container">
+            <a href="index.html" class="logo">MTB Weather</a>
+            <ul>
+                <li><a href="index.html" data-i18n="nav.map">Map</a></li>
+                <li><a href="guide.html" data-i18n="nav.guide">Guide</a></li>
+                <li><a href="bike.html" class="active" data-i18n="nav.bike">My bike</a></li>
+                <li><a href="auth.html" class="login" data-i18n="nav.login">Log in</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="page-band">
+            <div class="container">
+                <p class="kicker" data-i18n="nav.bike">My bike</p>
+                <h1 data-i18n="bk.title">Build your bike</h1>
+                <p data-i18n="bk.lead">Pick your bike and its parts. We show which trail difficulty it suits, and mark matching trails on the map.</p>
+            </div>
+        </section>
+
+        <section class="bike-section">
+            <div class="container bike-grid">
+                <!-- bike-builder.js draws the bike and fills the lists from bike.js -->
+                <div class="bike-card bike-picture">
+                    <h2 class="bike-name" id="bike-name" aria-live="polite"></h2>
+                    <div id="bike-drawing" class="bike-drawing"></div>
+                    <p class="bike-facts" id="bike-facts"></p>
+                </div>
+
+                <form id="bike-form" class="bike-card bike-form" novalidate>
+                    <div class="ts-field bf-wide">
+                        <label for="bf-frame" data-i18n="bk.frame">Bike or frame</label>
+                        <select id="bf-frame"></select>
+                    </div>
+                    <div class="bf-wide bf-custom" id="bf-custom" hidden>
+                        <div class="ts-field">
+                            <label for="bf-type" data-i18n="bk.type">Type</label>
+                            <select id="bf-type">
+                                <option value="ht" data-i18n="bk.typeHt">Hardtail (no rear suspension)</option>
+                                <option value="fs" data-i18n="bk.typeFs">Full suspension</option>
+                            </select>
+                        </div>
+                        <div class="ts-field" id="bf-rear-field">
+                            <label for="bf-rear" data-i18n="bk.rearTravel">Rear travel</label>
+                            <select id="bf-rear"></select>
+                        </div>
+                    </div>
+                    <div class="ts-field">
+                        <label for="bf-fork" data-i18n="bk.fork">Fork</label>
+                        <select id="bf-fork"></select>
+                    </div>
+                    <div class="ts-field">
+                        <label for="bf-travel" data-i18n="bk.forkTravel">Fork travel</label>
+                        <select id="bf-travel" aria-describedby="bf-travel-note"></select>
+                    </div>
+                    <p class="bf-note bf-wide" id="bf-travel-note" role="status" hidden></p>
+                    <div class="ts-field">
+                        <label for="bf-front" data-i18n="bk.front">Front tire</label>
+                        <select id="bf-front"></select>
+                    </div>
+                    <div class="ts-field">
+                        <label for="bf-back" data-i18n="bk.back">Rear tire</label>
+                        <select id="bf-back"></select>
+                    </div>
+                    <div class="ts-field">
+                        <label for="bf-wheels" data-i18n="bk.wheels">Wheels</label>
+                        <select id="bf-wheels"></select>
+                    </div>
+                    <div class="ts-field">
+                        <label for="bf-ws" data-i18n="bk.size">Wheel size</label>
+                        <select id="bf-ws"></select>
+                    </div>
+                    <div class="ts-field">
+                        <label for="bf-brakes" data-i18n="bk.brakes">Brakes</label>
+                        <select id="bf-brakes"></select>
+                    </div>
+                    <div class="ts-field">
+                        <label for="bf-drive" data-i18n="bk.drive">Gears</label>
+                        <select id="bf-drive"></select>
+                    </div>
+                    <fieldset class="ts-field ts-mode bf-wide bf-rider">
+                        <legend data-i18n="bk.rider">Your level</legend>
+                        <label><input type="radio" name="rider" value="new"> <span data-i18n="bk.riderNew">Beginner</span></label>
+                        <label><input type="radio" name="rider" value="mid" checked> <span data-i18n="bk.riderMid">Intermediate</span></label>
+                        <label><input type="radio" name="rider" value="pro"> <span data-i18n="bk.riderPro">Experienced</span></label>
+                    </fieldset>
+                    <p class="bf-save bf-wide"><span id="bf-saved" role="status"></span> <button type="button" class="tf-link" id="bf-clear" hidden data-i18n="bk.clear">Remove this bike</button></p>
+                </form>
+
+                <div class="bike-card bike-result">
+                    <h2 data-i18n="bk.result">Which trails it suits</h2>
+                    <p id="bike-empty" data-i18n="bk.empty">Pick a bike or frame first, then you will see the result here.</p>
+                    <div id="bike-verdict" hidden>
+                        <ol class="fit-scale" id="fit-scale"></ol>
+                        <p id="bike-why" class="bike-why"></p>
+                        <form id="bike-search" class="bike-search" action="index.html" novalidate>
+                            <div class="ts-field">
+                                <label for="bs-city" data-i18n="tr.city">City or town</label>
+                                <input type="text" id="bs-city" name="city" placeholder="e.g. Szklarska Poręba, Moab, Whistler" data-i18n-placeholder="tr.cityPh" autocomplete="address-level2">
+                            </div>
+                            <button type="submit" class="btn" data-i18n="bk.search">Find trails for this bike</button>
+                            <p class="bf-note bs-error" id="bs-error" role="alert" hidden></p>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="container">
+                <p class="guide-note" data-i18n-html="bk.note">This is a hint, not a guarantee: the condition of the bike, the weather and the trail itself matter too. Many trails have no difficulty grade in OpenStreetMap, so we cannot match them. Model data comes from makers' pages and tests (December 2026) and may differ between years and versions. <a href="guide.html#scale-title">What do S0–S5 mean?</a></p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" id="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo">MTB Weather</div>
+                <p data-i18n="footer.tagline">Weather and trails for mountain bikers, in one place.</p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.menu">Menu</h4>
+                <ul>
+                    <li><a href="index.html" data-i18n="nav.map">Map</a></li>
+                    <li><a href="guide.html" data-i18n="nav.guide">Guide</a></li>
+                    <li><a href="bike.html" data-i18n="nav.bike">My bike</a></li>
+                    <li><a href="profile.html" data-i18n="footer.profile">My profile</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 data-i18n="footer.feedback">Feedback</h4>
+                <p data-i18n="footer.feedbackText">Found a bug or have an idea?</p>
+                <p><a href="https://github.com/lashchukOleg/mtb-weather-frontend/issues" target="_blank" rel="noopener" data-i18n="footer.feedbackLink">Write to us on GitHub</a></p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.data">Data</h4>
+                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+            </div>
+        </div>
+        <div class="container">
+            <p class="footer-bottom">© 2026 MTB Weather</p>
+        </div>
+    </footer>
+
+    <script src="i18n.js"></script>
+    <script src="a11y.js"></script>
+    <script src="config.js"></script>
+    <script src="account.js"></script>
+    <script src="bike.js"></script>
+    <script src="bike-builder.js"></script>
+</body>
+</html>

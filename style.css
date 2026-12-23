@@ -19,6 +19,7 @@
     --accent-soft: rgba(198, 255, 61, 0.12);
     --danger: #ff6b5b;
     --ok: #7ee08a;
+    --warn: #ffb84d;
 
     --font-head: 'Oswald', 'Arial Narrow', 'Roboto Condensed', sans-serif;
     --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -1018,6 +1019,89 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .auth-container .favorites-list button:hover,
 .auth-container .favorites-list button:focus-visible { background: rgba(255, 107, 91, 0.12); }
 
+/* ===== My bike: labels on the map page ===== */
+.bike-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.2rem;
+    margin-bottom: 0.7rem;
+    padding: 0.1rem 0.2rem 0.7rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+}
+.bike-row strong { color: var(--text); overflow-wrap: anywhere; }
+.bike-row-counts { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; }
+.bike-only { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; min-height: 32px; font-weight: 600; color: var(--text); cursor: pointer; }
+.fit { display: inline-block; padding: 1px 9px; font-size: 0.82rem; font-weight: 600; line-height: 1.6; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
+.fit-ok { color: var(--ok); }
+.fit-edge { color: var(--warn); }
+.fit-no { color: var(--danger); }
+.fit-unknown { color: var(--muted); }
+.trail-item-body .fit { align-self: flex-start; margin-top: 0.3rem; }
+.fit-reason { color: var(--muted); }
+
+/* ===== My bike: the builder ===== */
+.bike-section { padding: 2rem 0 3rem; }
+.bike-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "picture form" "result form";
+    grid-template-rows: auto 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+.bike-card { padding: 1.4rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.bike-card h2 { font-size: 1.5rem; margin-bottom: 0.6rem; }
+.bike-picture { grid-area: picture; }
+.bike-form { grid-area: form; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.bike-result { grid-area: result; }
+.bike-name { overflow-wrap: anywhere; }
+.bike-facts { min-height: 1.6em; color: var(--muted); }
+.bf-wide { grid-column: 1 / -1; }
+.bf-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.bf-custom[hidden], .bf-custom [hidden], .bf-note[hidden] { display: none; }
+.bf-note { margin-top: -0.4rem; font-size: 0.92rem; color: var(--warn); }
+.bs-error { color: var(--danger); }
+.bike-form select { width: 100%; text-overflow: ellipsis; }
+.bf-rider { display: flex; flex-flow: row wrap; gap: 0.5rem 1.4rem; }
+.bf-rider legend { width: 100%; }
+.bf-save { min-height: 1.6em; font-size: 0.92rem; color: var(--muted); }
+.fit-scale { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
+.fit-step { display: flex; flex-direction: column; align-items: center; padding: 0.6rem 0.2rem; text-align: center; background: var(--surface-2); border: 1px solid var(--line); border-top: 3px solid currentColor; border-radius: var(--radius-sm); }
+.fit-step strong { font: 700 1.3rem/1.2 var(--font-head); color: var(--text); }
+.fit-step span { font-weight: 700; }
+.fit-step small { font-size: 0.78rem; line-height: 1.25; }
+.bike-why { margin-top: 0.9rem; color: var(--muted); }
+.bike-search { display: grid; gap: 0.8rem; margin-top: 1.2rem; }
+.bike-search .bs-error { margin: 0; }
+
+/* drawing */
+.bike-drawing svg { display: block; width: 100%; height: auto; }
+.bike-drawing svg.is-empty { opacity: 0.35; }
+.bike-drawing path, .bike-drawing circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.bd-ground { stroke: var(--line-strong); stroke-width: 2; }
+.bd-spoke { stroke: var(--line-strong); stroke-width: 1; }
+.bd-rim { stroke: #8b948a; stroke-width: 3; }
+.bd-tire { stroke: #3b423b; }
+.bike-drawing .bd-knobs { stroke: #59625a; stroke-linecap: butt; }
+.bd-disc { stroke: #b8c0b6; stroke-width: 2.5; stroke-dasharray: 5 2; }
+.bike-drawing .bd-hub, .bike-drawing .bd-grip { fill: var(--text); }
+.bd-chain { stroke: #7c857b; stroke-width: 2; }
+.bd-cassette { stroke: #a0a99e; stroke-width: 5; stroke-dasharray: 2 2; }
+.bd-frame { stroke: var(--accent); }
+.bd-stanchion { stroke: #d9ded7; }
+.bd-lower { stroke: #6f786e; }
+.bd-shock { stroke: #6f786e; }
+.bike-drawing .bd-coil { stroke: #d9ded7; stroke-dasharray: 3 3; stroke-linecap: butt; }
+.bd-post, .bd-pedal, .bd-saddle { stroke: #aab3a8; }
+.bd-saddle { stroke-width: 8; }
+.bd-pedal { stroke-width: 5; }
+.bike-drawing .bd-ring { fill: var(--surface); stroke: #aab3a8; stroke-width: 4; }
+.bd-label { fill: var(--text); font: 600 17px var(--font-head); text-anchor: middle; }
+.bike-drawing .is-limit { stroke: var(--warn); }
+.bike-drawing .bd-label.is-limit { fill: var(--warn); stroke: none; }
+
 /* ===== Footer ===== */
 .site-footer {
     padding: 3rem 0 2rem;
@@ -1062,6 +1146,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 /* ===== Responsive ===== */
 @media (max-width: 1024px) {
     .trail-search { grid-template-columns: 1fr 1fr; }
+    .bike-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "picture" "form" "result"; grid-template-rows: none; }
     .trail-finder { grid-template-columns: 1fr; }
     .trail-finder { --map-h: clamp(420px, 70vh, 640px); }
     .trail-results-wrap { max-height: none; }
@@ -1079,6 +1164,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 }
 @media (max-width: 600px) {
     .trail-search { grid-template-columns: 1fr; }
+    .bike-card { padding: 1.1rem; }
+    .bike-form, .bf-custom { grid-template-columns: 1fr; }
+    .fit-scale { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bike-only { margin-left: 0; }
     .places-grid { grid-template-columns: 1fr; gap: 0.7rem; }
     .trail-finder { --map-h: 62vh; }
     .city-weather { grid-template-columns: 1fr; }
@@ -1116,6 +1205,10 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     --focus: 0 0 0 3px #00ffff;
 }
 .theme-hc a { color: #00ffff; }
+.theme-hc { --ok: #ffeb00; --warn: #00ffff; --danger: #ffeb00; }
+.theme-hc .bike-drawing :is(.bd-rim, .bd-knobs, .bd-disc, .bd-chain, .bd-cassette, .bd-stanchion, .bd-lower, .bd-shock, .bd-coil, .bd-post, .bd-pedal, .bd-saddle, .bd-ring) { stroke: #fff; }
+.theme-hc .bike-drawing .bd-tire { stroke: #777; }
+.theme-hc .bike-drawing .is-limit { stroke: #00ffff; }
 .theme-hc .main-header { background: #000; }
 .theme-hc .main-header nav ul li a { color: #ffeb00; }
 .theme-hc .main-header nav ul li a.login { color: #000; }
