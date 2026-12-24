@@ -1,16 +1,20 @@
 // The builder on bike.html: fills the lists from bike.js, draws the bike and shows what it suits.
-// Every change is saved in this browser right away.
+// Every change is saved right away by garage.js: in this browser and, for a signed-in rider, in the account.
 (function () {
     const B = window.mtbBike;
+    const G = window.mtbGarage;
     const $ = id => document.getElementById(id);
     const T = (key, vars) => window.i18n.t(key, vars);
     const form = $('bike-form');
     if (!form || !B) return;
 
-    const EMPTY = { frame: '', type: 'ht', rear: 120, fork: '', travel: 120, shock: '', front: '', back: '', rider: 'mid' };
-    let bike = B.load() || { ...EMPTY };
-    // the search the rider came from (index.html adds it to the link)
+    // id: '' = a new bike, saved once its frame is chosen
+    const empty = () => ({ id: '', name: '', frame: '', type: 'ht', rear: 120, fork: '', travel: 120, shock: '', front: '', back: '', rider: G.rider() });
+    // the search the rider came from (index.html adds it to the link), or a bike to open (profile.html)
     const from = new URLSearchParams(window.location.search);
+    if (from.get('bike')) G.activate(from.get('bike'));
+    let bike = G.current() || empty();
+    let saved = true; // false: the browser does not allow saving
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -168,6 +172,7 @@
         $('bf-rear').value = bike.rear;
         $('bf-travel').value = bike.travel;
         for (const radio of form.elements.rider) radio.checked = radio.value === bike.rider;
+        $('bf-name').value = bike.name;
         const frame = B.resolve(bike);
         $('bf-custom').hidden = bike.frame !== 'custom';
         $('bf-rear-field').hidden = bike.type !== 'fs';
@@ -183,11 +188,21 @@
         if ('frame' in patch && stock !== null) Object.assign(next, { fork: '', shock: '' });
         // a new fork starts from the version closest to what the frame was built for
         if (('frame' in patch || 'fork' in patch) && stock !== null && next.fork !== 'other') next.travel = stock;
-        bike = B.normalize(next);
+        bike = { ...B.normalize(next), id: next.id, name: next.name.replace(/\s+/g, ' ').trim() };
+        if (bike.frame) {
+            const done = G.put(bike);
+            if (done) ({ id: bike.id, saved } = done);
+        }
         showValues();
-        const saved = B.save(bike.frame ? bike : null);
         render();
-        if (bike.frame) $('bf-saved').textContent = T(saved ? 'bk.saved' : 'bk.notSaved');
+    }
+
+    // Another bike, or an empty form for a new one
+    function show(next) {
+        bike = next || empty();
+        press.value = 0;
+        showValues();
+        render();
     }
 
     const FIELDS = { 'bf-type': 'type', 'bf-rear': 'rear', 'bf-travel': 'travel' };
@@ -195,16 +210,73 @@
         const { id, name, value } = e.target;
         if (FIELDS[id]) change({ [FIELDS[id]]: value });
         else if (name === 'version') change({ travel: value });
-        else if (name === 'rider') change({ rider: value });
+        else if (id === 'bf-name') change({ name: value });
+        else if (name === 'rider') {
+            bike.rider = value;
+            G.setRider(value);
+            render();
+        }
     });
     form.addEventListener('submit', e => e.preventDefault());
 
     $('bf-clear').addEventListener('click', () => {
-        bike = { ...EMPTY };
-        B.save(null);
-        showValues();
-        render();
+        if (!window.confirm(T('bk.clearAsk', { name: G.title(bike) }))) return;
+        G.remove(bike.id);
+        show(G.current());
         $('bf-frame').focus();
+    });
+
+    // ===== The list of bikes =====
+    function renderGarage() {
+        const bikes = G.list();
+        const full = bikes.length >= G.MAX;
+        $('garage').hidden = !bikes.length;
+        // the same buttons stay in place, so the keyboard focus is not lost
+        const list = $('garage-list');
+        const ids = bikes.map(b => b.id).join();
+        if (list.dataset.ids !== ids) {
+            list.dataset.ids = ids;
+            list.innerHTML = bikes.map(b => `<button type="button" class="garage-bike" data-id="${escapeHtml(b.id)}"></button>`).join('');
+        }
+        bikes.forEach((b, i) => {
+            list.children[i].textContent = G.title(b);
+            list.children[i].setAttribute('aria-pressed', b.id === bike.id);
+        });
+        $('garage-add').hidden = full || !bike.id;
+        $('garage-full').hidden = !full;
+        $('garage-full').textContent = full ? T('bk.garageFull', { n: G.MAX }) : '';
+    }
+
+    $('garage-list').addEventListener('click', e => {
+        const button = e.target.closest('[data-id]');
+        if (!button || button.dataset.id === bike.id) return;
+        G.activate(button.dataset.id);
+        show(G.current());
+    });
+    $('garage-add').addEventListener('click', () => {
+        show(null);
+        $('bf-frame').focus();
+    });
+
+    function renderSaved() {
+        const state = G.state(bike.id);
+        $('bf-saved').innerHTML = !bike.id ? '' : !saved ? escapeHtml(T('bk.notSaved'))
+            : T({ browser: 'bk.saved', sending: 'bk.savedSending', offline: 'bk.savedOffline', full: 'bk.savedFull', account: 'bk.savedAccount' }[state],
+                { url: escapeHtml(`auth.html?next=${encodeURIComponent('bike.html' + window.location.search)}`), n: G.MAX });
+    }
+
+    // The account's bikes have arrived, or a change has been sent
+    document.addEventListener('mtb:garage', e => {
+        if (e.detail.synced) {
+            const now = G.list().find(b => b.id === bike.id);
+            if (!now && (bike.id || !form.contains(document.activeElement))) show(G.current());
+            else if (now) {
+                const next = { ...now, rider: G.rider() };
+                if (Object.keys(next).some(key => key !== 'unsent' && next[key] !== bike[key])) show(next);
+            }
+        }
+        renderGarage();
+        renderSaved();
     });
 
     // ===== Result =====
@@ -218,21 +290,34 @@
         return '';
     }
 
+    const textOf = (items, value) => (items.find(i => i.value === value) || {}).text;
+
+    function partLabel(part, frame) {
+        const values = {
+            rear: { mm: frame.rear },
+            fork: { mm: bike.travel },
+            shock: { name: textOf(shockItems(), bike.shock) },
+            tires: { front: textOf(tireItems(), bike.front), back: textOf(tireItems(), bike.back) },
+            rider: { level: T({ new: 'bk.riderNew', mid: 'bk.riderMid', pro: 'bk.riderPro' }[bike.rider]) }
+        };
+        return T(`bk.part.${part}`, values[part]);
+    }
+
     function render() {
         const has = !!bike.frame;
         const ev = has ? B.evaluate(bike) : null;
         const frame = has ? ev.frame : null;
 
-        $('bike-name').textContent = !has ? T('bk.noBike') : frame.custom ? T(frame.rear ? 'bk.ownFs' : 'bk.ownHt') : `${frame.brand} ${frame.name}`;
-        $('bike-facts').textContent = !has ? '' : [
-            frame.rear ? T('bk.factRear', { mm: frame.rear }) : T('bk.factHt'),
-            bike.travel ? T('bk.factFork', { mm: bike.travel }) : T('bk.rigid')
-        ].join(' · ');
+        $('bike-name').textContent = has ? G.title(bike) : T('bk.noBike');
+        $('bike-facts').textContent = has ? (bike.name ? `${G.model(bike)} · ` : '') + G.facts(bike) : '';
+        $('bf-name-field').hidden = !has;
+        $('bf-name').placeholder = has ? G.model(bike) : '';
 
         const note = forkNote();
         $('bf-travel-note').textContent = note;
         $('bf-travel-note').hidden = !note;
-        $('bf-saved').textContent = has ? T('bk.saved') : '';
+        renderGarage();
+        renderSaved();
         $('bf-clear').hidden = !has;
         $('bike-empty').hidden = has;
         $('bike-verdict').hidden = !has;
@@ -244,9 +329,16 @@
             return `<li class="fit-step fit-${v}"><strong>S${grade}</strong><span aria-hidden="true">${MARK[v]}</span><small>${escapeHtml(T(`fit.${v}`))}</small></li>`;
         }).join('');
 
+        // every part with the hardest grade it is good for; the weakest ones are marked
+        const parts = [...ev.parts, { part: 'rider', cap: ev.riderCap }];
+        const weakest = Math.min(...parts.map(p => p.cap));
+        const uneven = parts.some(p => p.cap > weakest);
+        $('fit-parts').innerHTML = parts.map(p => {
+            const limit = uneven && p.cap === weakest;
+            return `<li class="${limit ? 'is-limit' : ''}"><span>${escapeHtml(partLabel(p.part, frame))}</span>${limit ? ` <small>${escapeHtml(T('bk.limits'))}</small>` : ''}<strong>${escapeHtml(T('bk.upTo', { grade: `S${p.cap}` }))}</strong></li>`;
+        }).join('');
+
         const lines = [];
-        if (ev.riderCap < ev.cap) lines.push(T('bk.whyRider', { cap: `S${ev.cap}` }));
-        else if (ev.limits.length) lines.push(T('bk.whyParts', { parts: ev.limits.map(p => T(`fit.why.${p}`)).join(', ') }));
         if (ev.downhill) lines.push(T('bk.whyHeavy'));
         if (!bike.front && !bike.back) lines.push(T('bk.missing', { parts: T('fit.why.tires') }));
         $('bike-why').textContent = lines.join(' ');
@@ -307,6 +399,7 @@
             drawing.travel ? T('bk.factFork', { mm: Math.round(drawing.travel * part) }) : ''
         ].filter(Boolean).join(' · ');
         $('bike-press-value').textContent = `${press.value}%`;
+        press.style.setProperty('--press', `${press.value}%`);
         press.setAttribute('aria-valuetext', `${press.value}%, ${mmNow}`);
     }
 

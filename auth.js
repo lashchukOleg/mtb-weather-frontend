@@ -1,7 +1,7 @@
 // Where to go after logging in: back to the page in ?next= (only our own pages), else the profile
 function afterLoginUrl() {
     const next = new URLSearchParams(window.location.search).get('next') || '';
-    return /^(index|guide|profile)\.html(\?[^#]*)?$/.test(next) ? next : 'profile.html';
+    return /^(index|guide|bike|profile)\.html(\?[^#]*)?$/.test(next) ? next : 'profile.html';
 }
 
 // Ждем загрузки всей страницы, чтобы ID точно были видны скрипту

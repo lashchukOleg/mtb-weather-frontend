@@ -28,8 +28,13 @@
             <h2 data-i18n="pr.title">My Profile</h2>
             <div id="profileData">
                 <p><strong data-i18n="pr.email">Email:</strong> <span id="userEmail"></span></p>
-                <button onclick="logout()" data-i18n="pr.logout">Log Out</button>
+                <button onclick="window.mtbAccount.logout()" data-i18n="pr.logout">Log Out</button>
             </div>
+            <section aria-labelledby="bikes-title">
+                <h3 id="bikes-title" data-i18n="pr.bikesTitle">My bikes</h3>
+                <ul id="bikes-list" class="favorites-list" hidden></ul>
+                <p id="bikes-more"></p>
+            </section>
             <section aria-labelledby="fav-title">
                 <h3 id="fav-title" data-i18n="pr.favTitle">My favorite trails</h3>
                 <p id="fav-empty"></p>
@@ -72,6 +77,8 @@
     <script src="a11y.js"></script>
     <script src="config.js"></script>
     <script src="account.js"></script>
+    <script src="bike.js"></script>
+    <script src="garage.js"></script>
     <script>
         const tr = (key, vars) => window.i18n.t(key, vars);
         let favoritesCache = null; // null until loaded
@@ -138,6 +145,23 @@
             if (response.ok) renderFavorites(await response.json());
         });
 
+        // Bikes come from garage.js: first the ones in this browser, then the account's
+        function renderBikes() {
+            const garage = window.mtbGarage;
+            const bikes = garage.list();
+            const active = (garage.current() || {}).id;
+            const list = document.getElementById('bikes-list');
+            list.hidden = !bikes.length;
+            list.innerHTML = bikes.map(b => {
+                const meta = [b.name ? garage.model(b) : '', garage.facts(b), b.id === active && bikes.length > 1 ? tr('pr.bikeActive') : ''].filter(Boolean).join(' · ');
+                return `<li><div><a href="bike.html?bike=${encodeURIComponent(b.id)}"><strong>${escapeHtml(garage.title(b))}</strong></a>
+                    <span class="fav-meta">${escapeHtml(meta)}</span></div></li>`;
+            }).join('');
+            document.getElementById('bikes-more').innerHTML = bikes.length ? '' : tr('pr.bikesEmpty');
+        }
+        document.addEventListener('mtb:garage', renderBikes);
+
+        // The session has ended: sign in again. The bikes saved in this browser stay
         function logout() {
             localStorage.removeItem('token');
             window.location.href = 'auth.html';
@@ -145,7 +169,9 @@
 
         document.getElementById('userEmail').textContent = tr('pr.loading');
         document.getElementById('fav-empty').textContent = tr('pr.loading');
+        renderBikes();
         document.addEventListener('mtb:langchange', () => {
+            renderBikes();
             if (favoritesCache) renderFavorites(favoritesCache);
             else document.getElementById('fav-empty').textContent = tr('pr.loading');
         });

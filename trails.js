@@ -57,7 +57,7 @@
     let bikeEval = null;
     let bikeOnly = false; // show only the trails that match the bike
     function readBike() {
-        bike = window.mtbBike ? window.mtbBike.load() : null;
+        bike = window.mtbGarage ? window.mtbGarage.current() : null;
         bikeEval = bike ? window.mtbBike.evaluate(bike) : null;
         if (!bike) bikeOnly = false;
     }
@@ -228,11 +228,6 @@
     }
 
     // ===== My bike =====
-    function bikeName() {
-        const frame = bikeEval.frame;
-        return frame.custom ? T(frame.rear ? 'bk.ownFs' : 'bk.ownHt') : `${frame.brand} ${frame.name}`;
-    }
-
     // The search goes along, so the builder can bring the rider back to the same place
     function builderUrl() {
         const params = new URLSearchParams();
@@ -248,7 +243,7 @@
     }
 
     function renderBikeRow() {
-        if (!window.mtbBike) return;
+        if (!window.mtbGarage) return;
         if (!bike) {
             bikeRow.innerHTML = `<span>${escapeHtml(T('fit.invite'))}</span> <a href="${escapeHtml(builderUrl())}">${escapeHtml(T('fit.inviteLink'))}</a>`;
             return;
@@ -256,14 +251,22 @@
         const n = { ok: 0, edge: 0, no: 0, unknown: 0 };
         for (const t of trails) if (passes(t, 'fit')) n[fitOf(t).v]++;
         // Keep the switch in place while its texts change, so the keyboard focus is not lost
-        if (!bikeRow.querySelector('#bike-only')) {
+        const bikes = window.mtbGarage.list();
+        const many = bikes.length > 1;
+        if (!bikeRow.querySelector('#bike-only') || many !== !!bikeRow.querySelector('#bike-pick')) {
             bikeRow.innerHTML = `
-                <span class="bike-row-name"><span class="bike-row-label"></span> <strong></strong> <a></a></span>
+                <span class="bike-row-name">${many ? '<label class="bike-row-label" for="bike-pick"></label>' : '<span class="bike-row-label"></span>'} ${many ? '<select id="bike-pick"></select>' : '<strong></strong>'} <a></a></span>
                 <span class="bike-row-counts"></span>
                 <label class="bike-only"><input type="checkbox" id="bike-only"> <span></span></label>`;
         }
         bikeRow.querySelector('.bike-row-label').textContent = T('fit.myBike');
-        bikeRow.querySelector('strong').textContent = bikeName();
+        if (many) {
+            const pick = bikeRow.querySelector('#bike-pick');
+            pick.innerHTML = bikes.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(window.mtbGarage.title(b))}</option>`).join('');
+            pick.value = bike.id;
+        } else {
+            bikeRow.querySelector('strong').textContent = window.mtbGarage.title(bike);
+        }
         const link = bikeRow.querySelector('a');
         link.href = builderUrl();
         link.textContent = T('fit.change');
@@ -588,7 +591,7 @@
         const fit = fitOf(t);
         if (!fit) return '';
         const reason = fitReason(fit);
-        return `<div class="details-block details-fit"><strong>${escapeHtml(bikeName())}:</strong>
+        return `<div class="details-block details-fit"><strong>${escapeHtml(window.mtbGarage.title(bike))}:</strong>
             <span class="fit fit-${fit.v}">${FIT_MARK[fit.v] ? `${FIT_MARK[fit.v]} ` : ''}${escapeHtml(T(`fit.${fit.v}`))}</span>
             ${reason ? `<span class="fit-reason">${escapeHtml(T(fit.v === 'unknown' ? 'fit.unknownWhy' : 'fit.reason', { reason }))}</span>` : ''}</div>`;
     }
@@ -951,16 +954,33 @@
     });
     resetBtn.addEventListener('click', resetFilters);
     bikeRow.addEventListener('change', e => {
+        if (e.target.id === 'bike-pick') window.mtbGarage.activate(e.target.value); // calls refreshBike
         if (e.target.id !== 'bike-only') return;
         bikeOnly = e.target.checked;
         filtersChanged();
     });
+
+    // Another bike was chosen, or the account's bikes have arrived
+    const bikesNow = () => JSON.stringify([bike, window.mtbGarage ? window.mtbGarage.list() : []]).replace(/,"unsent":true/g, '');
+    let shownBikes = bikesNow();
+    function refreshBike() {
+        readBike();
+        const now = bikesNow();
+        if (now === shownBikes) return;
+        shownBikes = now;
+        if (!trails.length) return;
+        applyFilter();
+        for (const t of trails) {
+            const layer = layers.get(t.id);
+            if (layer && !selectedId) layer.setStyle({ opacity: lineOpacity(t) });
+        }
+        const open = trails.find(t => t.id === selectedId);
+        if (open && !detailsEl.hidden) renderDetails(open);
+    }
+    document.addEventListener('mtb:garage', refreshBike);
     // Coming back with the browser's Back button after changing the bike
     window.addEventListener('pageshow', e => {
-        if (!e.persisted) return;
-        readBike();
-        bikeRow.innerHTML = '';
-        if (trails.length) applyFilter();
+        if (e.persisted) refreshBike();
     });
 
     renderPlaces();

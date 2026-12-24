@@ -33,6 +33,12 @@
         </section>
 
         <section class="bike-section">
+            <!-- the rider's bikes; the chosen one is used to match trails -->
+            <div class="container garage" id="garage" hidden>
+                <div class="garage-list" id="garage-list" role="group" aria-label="My bikes" data-i18n-aria-label="bk.garage"></div>
+                <button type="button" class="tf-link" id="garage-add" data-i18n="bk.add">+ Add a bike</button>
+                <p class="bf-hint" id="garage-full" hidden></p>
+            </div>
             <div class="container bike-grid">
                 <!-- bike-builder.js draws the bike and fills the lists from bike.js -->
                 <div class="bike-card bike-picture">
@@ -115,6 +121,10 @@
                         <label><input type="radio" name="rider" value="mid" checked> <span data-i18n="bk.riderMid">Intermediate</span></label>
                         <label><input type="radio" name="rider" value="pro"> <span data-i18n="bk.riderPro">Experienced</span></label>
                     </fieldset>
+                    <div class="ts-field bf-wide" id="bf-name-field" hidden>
+                        <label for="bf-name" data-i18n="bk.nameLabel">Name of this bike (optional)</label>
+                        <input type="text" id="bf-name" maxlength="40" autocomplete="off">
+                    </div>
                     <p class="bf-save bf-wide"><span id="bf-saved" role="status"></span><span id="bf-found" class="visually-hidden" role="status"></span> <button type="button" class="tf-link" id="bf-clear" hidden data-i18n="bk.clear">Remove this bike</button></p>
                 </form>
 
@@ -123,6 +133,8 @@
                     <p id="bike-empty" data-i18n="bk.empty">Pick a bike or frame first, then you will see the result here.</p>
                     <div id="bike-verdict" hidden>
                         <ol class="fit-scale" id="fit-scale"></ol>
+                        <p class="bike-why" data-i18n="bk.partsIntro">What each part is good for. The weakest one sets the limit, and one grade above it is borderline.</p>
+                        <ul class="fit-parts" id="fit-parts"></ul>
                         <p id="bike-why" class="bike-why"></p>
                         <form id="bike-search" class="bike-search" action="index.html" novalidate>
                             <div class="ts-field">
@@ -176,6 +188,7 @@
     <script src="config.js"></script>
     <script src="account.js"></script>
     <script src="bike.js"></script>
+    <script src="garage.js"></script>
     <script src="bike-draw.js"></script>
     <script src="bike-builder.js"></script>
 </body>

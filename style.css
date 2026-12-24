@@ -1031,6 +1031,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     color: var(--muted);
 }
 .bike-row strong { color: var(--text); overflow-wrap: anywhere; }
+.bike-row-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; min-width: 0; max-width: 100%; }
+.bike-row select { min-width: 0; max-width: min(100%, 18rem); min-height: 36px; padding: 0.25rem 0.5rem; font: 600 0.95rem var(--font-body); color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); text-overflow: ellipsis; }
+.bike-row select:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus); }
 .bike-row-counts { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; }
 .bike-only { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; min-height: 32px; font-weight: 600; color: var(--text); cursor: pointer; }
 .fit { display: inline-block; padding: 1px 9px; font-size: 0.82rem; font-weight: 600; line-height: 1.6; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
@@ -1043,6 +1046,13 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 
 /* ===== My bike: the builder ===== */
 .bike-section { padding: 2rem 0 3rem; }
+.garage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin-bottom: 1.2rem; }
+.garage[hidden], .garage [hidden] { display: none; }
+.garage-list { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+.garage-bike { max-width: 100%; min-height: 42px; padding: 0.45rem 1rem; font: 600 0.95rem var(--font-body); text-align: left; overflow-wrap: anywhere; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 21px; cursor: pointer; }
+.garage-bike:hover { border-color: var(--accent); }
+.garage-bike:focus-visible { outline: none; box-shadow: var(--focus); }
+.garage-bike[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .bike-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1096,6 +1106,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .fit-step span { font-weight: 700; }
 .fit-step small { font-size: 0.78rem; line-height: 1.25; }
 .bike-why { margin-top: 0.9rem; color: var(--muted); }
+.fit-parts { list-style: none; margin-top: 0.6rem; }
+.fit-parts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--line); }
+.fit-parts span { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+.fit-parts strong { min-width: 3.4em; text-align: right; white-space: nowrap; }
+.fit-parts .is-limit :is(small, strong) { color: var(--warn); }
 .bike-search { display: grid; gap: 0.8rem; margin-top: 1.2rem; }
 .bike-search .bs-error { margin: 0; }
 
@@ -1127,7 +1142,12 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .bike-drawing .bd-text.is-limit { fill: var(--warn); }
 .bike-press { display: grid; grid-template-columns: auto 1fr 2.8em; align-items: center; gap: 0.4rem 0.9rem; margin: 0.6rem 0; }
 .bike-press[hidden] { display: none; }
-.bike-press input { width: 100%; min-width: 0; height: 1.75rem; margin: 0; border-radius: 8px; accent-color: var(--accent); cursor: pointer; }
+/* drawn here, because Safari shows a dark line that cannot be seen on a dark card */
+.bike-press input { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 1.75rem; margin: 0; padding: 0; border: 0; border-radius: 8px; background: linear-gradient(var(--accent), var(--accent)) left / var(--press, 0%) 6px no-repeat, linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 6px no-repeat; cursor: pointer; }
+.bike-press input::-webkit-slider-runnable-track { height: 1.75rem; background: none; }
+.bike-press input::-moz-range-track { height: 6px; background: none; }
+.bike-press input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: calc((1.75rem - 22px) / 2); border: 0; border-radius: 50%; background: var(--accent); }
+.bike-press input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--accent); }
 .bike-press output { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
     /* the drawing gets small on a phone: thicker lines, larger figures, a slider as wide as the card */
@@ -1244,6 +1264,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 }
 .theme-hc a { color: #00ffff; }
 .theme-hc { --ok: #ffeb00; --warn: #00ffff; --danger: #ffeb00; }
+.theme-hc .bike-press input { background: linear-gradient(#ffeb00, #ffeb00) left / var(--press, 0%) 6px no-repeat, linear-gradient(#888, #888) center / 100% 6px no-repeat; }
+.theme-hc .garage-bike[aria-pressed="true"] { color: #000; }
 .theme-hc .bike-drawing { --ink: #fff; --ink-dim: #bbb; --ink-faint: #777; }
 .theme-hc .bike-drawing .bd-frame:not(.is-limit) { fill: #000; }
 .theme-hc .bike-drawing .bd-plate-in { fill: #000; stroke: #000; }

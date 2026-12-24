@@ -1,12 +1,10 @@
-// My bike: catalog of real models, the saved bike and the rules that match it to trails.
-// Used by bike.html (the builder) and index.html (labels, sorting and the "only matching" switch).
+// My bike: catalog of real models and the rules that match a bike to trails. garage.js keeps the bikes.
+// Used by bike.html (the builder), index.html (labels, sorting and the "only matching" switch) and profile.html.
 //
 // Travel figures were checked in December 2026 on makers' pages and in magazine tests.
 // To add a bike: copy a line in FRAMES. rear: 0 = hardtail. max: longest fork the maker allows, if known.
     // link: the type of rear suspension for the drawing, a key of LAYOUTS in bike-draw.js. motor: an e-bike
 (function () {
-    const KEY = 'mtb_bike';
-
     const f = (id, brand, name, rear, fork, extra) => ({ id, brand, name, rear, fork, ws: '29', ...extra });
     const FRAMES = [
         f('canyon-grand-canyon', 'Canyon', 'Grand Canyon', 0, 120),
@@ -205,26 +203,6 @@
 
     const byId = (list, id) => list.find(x => x.id === id) || null;
 
-    // ===== Saved bike (this browser only) =====
-    function load() {
-        try {
-            const bike = JSON.parse(localStorage.getItem(KEY));
-            return bike && resolve(bike) ? normalize(bike) : null;
-        } catch (_) {
-            return null;
-        }
-    }
-
-    function save(bike) {
-        try {
-            if (bike) localStorage.setItem(KEY, JSON.stringify(bike));
-            else localStorage.removeItem(KEY);
-            return true;
-        } catch (_) {
-            return false;
-        }
-    }
-
     // Travel and wheels of a bike, from the catalog or from the fields the rider filled in
     function resolve(bike) {
         if (bike.frame === 'custom') {
@@ -261,10 +239,10 @@
     // ===== What the bike can handle =====
     // A cap is the hardest S grade the part is comfortable on: 1 = S1 … 4 = S4.
     // One grade above it is "borderline". Suspension limits follow the usual classes:
-    // XC up to ~110 mm, trail up to ~150, enduro 150-180, downhill about 200.
+    // XC up to ~110 mm, light trail up to ~140, trail and enduro 140-180, downhill about 200.
     const TIRE_CAP = { xc: 1, trail: 2, gravity: 4 };
     const SHOCK_CAP = { xc: 1, trail: 2, enduro: 3, gravity: 4 };
-    const RIDER_CAP = { new: 0, mid: 1, pro: 4 };
+    const RIDER_CAP = { new: 0, mid: 2, pro: 4 };
 
     // Class of a catalog part or of a general one ("any-trail"), or null when it is not known
     function partClass(list, caps, id) {
@@ -281,10 +259,10 @@
         const travel = Number(bike.travel) || 0;
         const parts = [];
         if (!frame.rear) parts.push({ part: 'hardtail', cap: 2 });
-        else parts.push({ part: 'rear', cap: frame.rear <= 110 ? 1 : frame.rear < 150 ? 2 : frame.rear < 180 ? 3 : 4 });
+        else parts.push({ part: 'rear', cap: frame.rear <= 110 ? 1 : frame.rear < 140 ? 2 : frame.rear < 180 ? 3 : 4 });
         const shock = frame.rear ? shockClass(bike.shock) : null;
         if (shock) parts.push({ part: 'shock', cap: SHOCK_CAP[shock] });
-        parts.push({ part: travel ? 'fork' : 'rigid', cap: !travel ? 0 : travel <= 120 ? 1 : travel < 150 ? 2 : travel < 180 ? 3 : 4 });
+        parts.push({ part: travel ? 'fork' : 'rigid', cap: !travel ? 0 : travel <= 120 ? 1 : travel < 140 ? 2 : travel < 180 ? 3 : 4 });
 
         const front = tireClass(bike.front);
         const rear = tireClass(bike.back);
@@ -347,6 +325,6 @@
 
     window.mtbBike = {
         FRAMES, FORKS, SHOCKS, TIRES, TRAVELS, REAR_TRAVELS,
-        load, save, resolve, normalize, evaluate, match, verdictFor, tireClass, shockClass, find: byId
+        resolve, normalize, evaluate, match, verdictFor, tireClass, shockClass, find: byId
     };
 })();

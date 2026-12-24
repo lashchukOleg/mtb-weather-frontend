@@ -21,11 +21,21 @@
         sessionStorage.setItem(CACHE_KEY, JSON.stringify({ token, email, favCount }));
     }
 
-    function logout() {
+    // The bikes stay in the account, so they do not have to stay in a browser that others may use.
+    // Changes that could not be sent are kept: garage.js gives them only to the same rider.
+    async function logout() {
+        if (window.mtbGarage) await window.mtbGarage.finish();
+        try {
+            const g = JSON.parse(localStorage.getItem('mtb_garage'));
+            if (g && g.owner && !g.removed.length && !g.unsentSettings && !g.bikes.some(b => b.unsent)) localStorage.removeItem('mtb_garage');
+        } catch (_) { /* nothing saved */ }
         localStorage.removeItem('token');
         sessionStorage.removeItem(CACHE_KEY);
         window.location.href = 'index.html';
     }
+
+    // garage.js waits for this: the account with its bikes, or null when it could not be read
+    const tellGarage = user => document.dispatchEvent(new CustomEvent('mtb:account', { detail: user }));
 
     function build(loginLi, token) {
         const li = document.createElement('li');
@@ -87,17 +97,21 @@
                     sessionStorage.removeItem(CACHE_KEY);
                     window.mtbHeader && window.mtbHeader.closeAllDropdowns();
                     li.replaceWith(loginLi);
+                    tellGarage(null);
                     return null;
                 }
-                return res.ok ? res.json() : null;
+                if (res.ok) return res.json();
+                tellGarage(null);
+                return null;
             })
             .then(user => {
                 if (!user) return;
                 const favCount = Array.isArray(user.favorites) ? user.favorites.length : 0;
                 writeCache(token, user.email, favCount);
                 show(user.email, favCount);
+                tellGarage(user);
             })
-            .catch(() => { /* offline: keep what we have */ });
+            .catch(() => tellGarage(null)); // offline: keep what we have
     }
 
     function init() {
@@ -115,6 +129,7 @@
 
     // Other scripts can call this after saving or removing a favorite
     window.mtbAccount = {
+        logout,
         setFavCount(n) {
             const token = localStorage.getItem('token');
             const cached = token && readCache(token);
