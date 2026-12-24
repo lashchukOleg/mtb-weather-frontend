@@ -1,5 +1,5 @@
 // The builder on bike.html: fills the lists from bike.js, draws the bike and shows what it suits.
-// Every change is saved right away by garage.js: in this browser and, for a signed-in rider, in the account.
+// Every change is saved right away by garage.js. Only for signed-in riders: the others see an invitation to log in.
 (function () {
     const B = window.mtbBike;
     const G = window.mtbGarage;
@@ -260,13 +260,30 @@
 
     function renderSaved() {
         const state = G.state(bike.id);
-        $('bf-saved').innerHTML = !bike.id ? '' : !saved ? escapeHtml(T('bk.notSaved'))
-            : T({ browser: 'bk.saved', sending: 'bk.savedSending', offline: 'bk.savedOffline', full: 'bk.savedFull', account: 'bk.savedAccount' }[state],
-                { url: escapeHtml(`auth.html?next=${encodeURIComponent('bike.html' + window.location.search)}`), n: G.MAX });
+        $('bf-saved').textContent = !bike.id ? (G.connected() ? '' : T(state === 'offline' ? 'bk.loadFailed' : 'bk.loading'))
+            : !saved ? T('bk.notSaved')
+                : T({ sending: 'bk.savedSending', offline: 'bk.savedOffline', full: 'bk.savedFull', account: 'bk.savedAccount' }[state], { n: G.MAX });
     }
 
-    // The account's bikes have arrived, or a change has been sent
+    // ===== Signed in or not =====
+    const thisPage = encodeURIComponent('bike.html' + window.location.search);
+    $('gate-login').href = `auth.html?next=${thisPage}`;
+    $('gate-register').href = `auth.html?next=${thisPage}#register`;
+
+    function showGate() {
+        const inside = G.signedIn();
+        $('bike-app').hidden = !inside;
+        $('bike-gate').hidden = inside;
+        if (inside) return;
+        $('gate-waiting').hidden = !G.waiting();
+        const example = B.find(B.FRAMES, 'canyon-spectral');
+        $('gate-drawing').innerHTML = window.mtbDraw.draw({ ...example, travel: example.fork, front: 'trail', back: 'trail', piggy: true, limits: new Set(), label: '' }, 0);
+    }
+
+    // The account's bikes have arrived, a change has been sent, or the session has ended
     document.addEventListener('mtb:garage', e => {
+        showGate();
+        if (!G.signedIn()) return;
         if (e.detail.synced) {
             const now = G.list().find(b => b.id === bike.id);
             if (!now && (bike.id || !form.contains(document.activeElement))) show(G.current());
@@ -410,6 +427,7 @@
     });
 
     document.addEventListener('mtb:langchange', () => { fillLists(); render(); });
+    showGate();
     fillLists();
     render();
 })();

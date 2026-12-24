@@ -245,7 +245,7 @@
     function renderBikeRow() {
         if (!window.mtbGarage) return;
         if (!bike) {
-            bikeRow.innerHTML = `<span>${escapeHtml(T('fit.invite'))}</span> <a href="${escapeHtml(builderUrl())}">${escapeHtml(T('fit.inviteLink'))}</a>`;
+            bikeRow.innerHTML = `<span>${escapeHtml(T('fit.invite'))}</span> <a href="${escapeHtml(builderUrl())}">${escapeHtml(T(window.mtbGarage.signedIn() ? 'fit.inviteLink' : 'fit.inviteLogin'))}</a>`;
             return;
         }
         const n = { ok: 0, edge: 0, no: 0, unknown: 0 };

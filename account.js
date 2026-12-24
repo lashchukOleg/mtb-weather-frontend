@@ -8,6 +8,12 @@
 
     const USER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 
+    // A token that has run out is dropped at once, before the pages show anything for a signed-in rider
+    try {
+        const { exp } = JSON.parse(atob(localStorage.getItem('token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (exp * 1000 < Date.now()) localStorage.removeItem('token');
+    } catch (_) { /* no token, or one we cannot read: the server decides */ }
+
     function readCache(token) {
         try {
             const data = JSON.parse(sessionStorage.getItem(CACHE_KEY));
@@ -36,6 +42,9 @@
 
     // garage.js waits for this: the account with its bikes, or null when it could not be read
     const tellGarage = user => document.dispatchEvent(new CustomEvent('mtb:account', { detail: user }));
+
+    // Set by build(): puts the "Log in" button back when the server does not accept the token any more
+    let sessionEnded = () => localStorage.removeItem('token');
 
     function build(loginLi, token) {
         const li = document.createElement('li');
@@ -88,16 +97,21 @@
         const cached = readCache(token);
         if (cached) show(cached.email, cached.favCount);
 
+        sessionEnded = () => {
+            localStorage.removeItem('token');
+            sessionStorage.removeItem(CACHE_KEY);
+            if (window.mtbHeader) window.mtbHeader.closeAllDropdowns();
+            li.replaceWith(loginLi);
+            setLoginLink(loginLi.querySelector('a.login'));
+            tellGarage(null);
+        };
+
         // Refresh in the background (the server may be waking up)
         fetch(`${API}/profile`, { headers: { Authorization: `Bearer ${token}` } })
             .then(res => {
                 if (res.status === 401 || res.status === 403 || res.status === 404) {
                     // Token expired or user gone: back to the "Log in" button
-                    localStorage.removeItem('token');
-                    sessionStorage.removeItem(CACHE_KEY);
-                    window.mtbHeader && window.mtbHeader.closeAllDropdowns();
-                    li.replaceWith(loginLi);
-                    tellGarage(null);
+                    sessionEnded();
                     return null;
                 }
                 if (res.ok) return res.json();
@@ -114,15 +128,17 @@
             .catch(() => tellGarage(null)); // offline: keep what we have
     }
 
+    function setLoginLink(link) {
+        const page = location.pathname.split('/').pop() || 'index.html';
+        if (page !== 'auth.html') link.href = 'auth.html?next=' + encodeURIComponent(page + location.search);
+    }
+
     function init() {
         const navList = document.querySelector('.main-header nav ul');
         if (!navList) return;
         const loginLink = navList.querySelector('a.login');
         const token = localStorage.getItem('token');
-        if (loginLink && !token) {
-            const page = location.pathname.split('/').pop() || 'index.html';
-            if (page !== 'auth.html') loginLink.href = 'auth.html?next=' + encodeURIComponent(page + location.search);
-        }
+        if (loginLink && !token) setLoginLink(loginLink);
         if (!loginLink || !token) return;
         build(loginLink.closest('li'), token);
     }
@@ -130,6 +146,7 @@
     // Other scripts can call this after saving or removing a favorite
     window.mtbAccount = {
         logout,
+        sessionEnded: () => sessionEnded(),
         setFavCount(n) {
             const token = localStorage.getItem('token');
             const cached = token && readCache(token);

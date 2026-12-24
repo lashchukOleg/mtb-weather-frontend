@@ -15,6 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return; // Останавливаем выполнение остального скрипта
     }
 
+    if (window.location.hash === '#register') toggleAuth();
+
     const loginForm = document.getElementById('loginForm');
     const registerForm = document.getElementById('registerForm');
 

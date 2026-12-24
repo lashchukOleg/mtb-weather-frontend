@@ -1046,6 +1046,11 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 
 /* ===== My bike: the builder ===== */
 .bike-section { padding: 2rem 0 3rem; }
+.bike-gate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 1.5rem 2.5rem; padding: clamp(1.1rem, 3vw, 2.4rem); }
+.bike-gate h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.bike-gate p { color: var(--muted); }
+.bike-gate .bike-gate-note { margin-top: 0.8rem; color: var(--text); }
+.bike-gate-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.4rem; }
 .garage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin-bottom: 1.2rem; }
 .garage[hidden], .garage [hidden] { display: none; }
 .garage-list { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
@@ -1223,6 +1228,9 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 @media (max-width: 600px) {
     .trail-search { grid-template-columns: 1fr; }
     .bike-card { padding: 1.1rem; }
+    .bike-gate { grid-template-columns: minmax(0, 1fr); }
+    .bike-gate .bike-drawing { order: -1; }
+    .bike-gate-actions > * { flex: 1 1 100%; }
     .bike-form, .bf-custom { grid-template-columns: 1fr; }
     .fit-scale { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .bike-only { margin-left: 0; }
@@ -1263,6 +1271,8 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
     --focus: 0 0 0 3px #00ffff;
 }
 .theme-hc a { color: #00ffff; }
+.theme-hc a.btn:not(.btn-outline) { color: #000; }
+.theme-hc a:is(.btn-secondary, .btn-outline) { color: #ffeb00; }
 .theme-hc { --ok: #ffeb00; --warn: #00ffff; --danger: #ffeb00; }
 .theme-hc .bike-press input { background: linear-gradient(#ffeb00, #ffeb00) left / var(--press, 0%) 6px no-repeat, linear-gradient(#888, #888) center / 100% 6px no-repeat; }
 .theme-hc .garage-bike[aria-pressed="true"] { color: #000; }

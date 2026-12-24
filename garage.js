@@ -1,6 +1,7 @@
-// My bikes. They live in this browser, and for a signed-in rider in the account too.
-// The browser copy is always written first, so the pages work at once and offline. What the account
-// has not got yet is marked and sent later: "unsent" bikes, "removed" ids, "unsentSettings".
+// My bikes: they belong to the account, so the pages see them only while the rider is signed in.
+// A copy is kept in the browser. It is always written first, so the pages work at once and offline.
+// What the account has not got yet is marked and sent later: "unsent" bikes, "removed" ids, "unsentSettings".
+// A bike built before signing in was required stays in the copy and joins the account at the next sign-in.
 (function () {
     const B = window.mtbBike;
     if (!B) return;
@@ -75,16 +76,19 @@
     }
 
     // ===== Changes made on the pages =====
+    // what the pages may see: nothing when signed out
+    const visible = () => (token() ? read() : blank());
     const withRider = (g, bike) => (bike ? { ...bike, rider: g.rider || 'mid' } : null);
 
     function current() {
-        const g = read();
+        const g = visible();
         return withRider(g, g.bikes.find(b => b.id === g.active) || g.bikes[0]);
     }
 
     // Adds the bike or updates the one with the same id, and makes it the one used for trails.
     // Returns { id, saved } or null when there is no room for another bike.
     function put(bike) {
+        if (!token()) return null;
         const g = read();
         const next = tidy({ ...bike, id: bike.id || newId(), unsent: true });
         if (!next) return null;
@@ -107,6 +111,7 @@
     }
 
     function activate(id) {
+        if (!token()) return;
         const g = read();
         if (g.active === id || !g.bikes.some(b => b.id === id)) return;
         Object.assign(g, { active: id, unsentSettings: true });
@@ -202,6 +207,9 @@
                 write(g);
             } else if (res.status === 400 && bikeId) {
                 refused.add(bikeId);
+            } else if (res.status === 401 || res.status === 404) {
+                window.mtbAccount.sessionEnded(); // the changes wait for the next sign-in
+                break;
             } else {
                 failed = true;
                 break;
@@ -230,9 +238,8 @@
         ]);
     }
 
-    // 'browser' | 'sending' | 'offline' | 'full' | 'account'
+    // 'sending' | 'offline' | 'full' | 'account'
     function state(id) {
-        if (!token()) return 'browser';
         if (id && refused.has(id)) return 'full';
         if (failed) return 'offline';
         return !connected || pending(read()) ? 'sending' : 'account';
@@ -260,8 +267,11 @@
 
     window.mtbGarage = {
         MAX, current, put, remove, activate, setRider, state, finish, model, facts,
-        list: () => read().bikes,
-        rider: () => read().rider || 'mid',
+        signedIn: () => !!token(),
+        connected: () => connected,
+        waiting: () => !token() && read().bikes.some(b => b.unsent), // bikes that will join the account at the next sign-in
+        list: () => visible().bikes,
+        rider: () => visible().rider || 'mid',
         title: bike => bike.name || model(bike)
     };
 })();

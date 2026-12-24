@@ -33,122 +33,139 @@
         </section>
 
         <section class="bike-section">
-            <!-- the rider's bikes; the chosen one is used to match trails -->
-            <div class="container garage" id="garage" hidden>
-                <div class="garage-list" id="garage-list" role="group" aria-label="My bikes" data-i18n-aria-label="bk.garage"></div>
-                <button type="button" class="tf-link" id="garage-add" data-i18n="bk.add">+ Add a bike</button>
-                <p class="bf-hint" id="garage-full" hidden></p>
-            </div>
-            <div class="container bike-grid">
-                <!-- bike-builder.js draws the bike and fills the lists from bike.js -->
-                <div class="bike-card bike-picture">
-                    <h2 class="bike-name" id="bike-name" aria-live="polite"></h2>
-                    <div id="bike-drawing" class="bike-drawing"></div>
-                    <div class="bike-press" id="bike-press-field" hidden>
-                        <label for="bike-press" data-i18n="bk.press">Press the suspension</label>
-                        <input type="range" id="bike-press" min="0" max="100" step="1" value="0" autocomplete="off">
-                        <output id="bike-press-value" for="bike-press">0%</output>
+            <!-- signed out: bikes belong to an account -->
+            <div class="container" id="bike-gate" hidden>
+                <div class="bike-card bike-gate">
+                    <div>
+                        <h2 data-i18n="bk.gateTitle">Log in to build your bike</h2>
+                        <p data-i18n="bk.gateText">With a free account you can save up to 10 bikes, open them on any device and see on the map which trails suit them.</p>
+                        <p class="bike-gate-note" data-i18n="bk.gateWaiting" id="gate-waiting" hidden>The bike you built here earlier is safe: it will join your account when you log in.</p>
+                        <p class="bike-gate-actions">
+                            <a class="btn" id="gate-login" href="auth.html?next=bike.html" data-i18n="nav.login">Log in</a>
+                            <a class="btn-secondary" id="gate-register" href="auth.html?next=bike.html#register" data-i18n="bk.gateRegister">Create an account</a>
+                        </p>
                     </div>
-                    <p class="bike-facts" id="bike-facts"></p>
-                    <p class="bf-hint" id="bike-scheme" hidden></p>
+                    <div class="bike-drawing" id="gate-drawing" aria-hidden="true"></div>
                 </div>
+            </div>
+            <div id="bike-app" hidden>
+                <!-- the rider's bikes; the chosen one is used to match trails -->
+                <div class="container garage" id="garage" hidden>
+                    <div class="garage-list" id="garage-list" role="group" aria-label="My bikes" data-i18n-aria-label="bk.garage"></div>
+                    <button type="button" class="tf-link" id="garage-add" data-i18n="bk.add">+ Add a bike</button>
+                    <p class="bf-hint" id="garage-full" hidden></p>
+                </div>
+                <div class="container bike-grid">
+                    <!-- bike-builder.js draws the bike and fills the lists from bike.js -->
+                    <div class="bike-card bike-picture">
+                        <h2 class="bike-name" id="bike-name" aria-live="polite"></h2>
+                        <div id="bike-drawing" class="bike-drawing"></div>
+                        <div class="bike-press" id="bike-press-field" hidden>
+                            <label for="bike-press" data-i18n="bk.press">Press the suspension</label>
+                            <input type="range" id="bike-press" min="0" max="100" step="1" value="0" autocomplete="off">
+                            <output id="bike-press-value" for="bike-press">0%</output>
+                        </div>
+                        <p class="bike-facts" id="bike-facts"></p>
+                        <p class="bf-hint" id="bike-scheme" hidden></p>
+                    </div>
 
-                <form id="bike-form" class="bike-card bike-form" novalidate>
-                    <p class="bf-hint bf-wide" data-i18n="bk.typeHint">Open a list or start typing the model name.</p>
-                    <div class="ts-field bf-wide">
-                        <label for="bf-frame" data-i18n="bk.frame">Bike or frame</label>
-                        <div class="combo">
-                            <input type="text" id="bf-frame" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-frame-list" autocomplete="off" spellcheck="false" placeholder="Choose your bike…" data-i18n-placeholder="bk.choose">
-                            <ul id="bf-frame-list" class="combo-list" role="listbox" aria-label="Bike or frame" data-i18n-aria-label="bk.frame" hidden></ul>
-                        </div>
-                    </div>
-                    <div class="bf-wide bf-custom" id="bf-custom" hidden>
-                        <div class="ts-field">
-                            <label for="bf-type" data-i18n="bk.type">Type</label>
-                            <select id="bf-type">
-                                <option value="ht" data-i18n="bk.typeHt">Hardtail (no rear suspension)</option>
-                                <option value="fs" data-i18n="bk.typeFs">Full suspension</option>
-                            </select>
-                        </div>
-                        <div class="ts-field" id="bf-rear-field">
-                            <label for="bf-rear" data-i18n="bk.rearTravel">Rear travel</label>
-                            <select id="bf-rear"></select>
-                        </div>
-                    </div>
-                    <div class="ts-field bf-wide">
-                        <label for="bf-fork" data-i18n="bk.fork">Fork</label>
-                        <div class="combo">
-                            <input type="text" id="bf-fork" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-fork-list" autocomplete="off" spellcheck="false">
-                            <ul id="bf-fork-list" class="combo-list" role="listbox" aria-label="Fork" data-i18n-aria-label="bk.fork" hidden></ul>
-                        </div>
-                    </div>
-                    <!-- a fork from the list: only the travel versions it is made in -->
-                    <fieldset class="ts-field bf-wide bf-versions" id="bf-versions" hidden>
-                        <legend data-i18n="bk.forkTravel">Fork travel</legend>
-                        <div id="bf-versions-list"></div>
-                    </fieldset>
-                    <!-- a fork that is not on the list -->
-                    <div class="ts-field bf-wide" id="bf-travel-field" hidden>
-                        <label for="bf-travel" data-i18n="bk.forkTravel">Fork travel</label>
-                        <select id="bf-travel"></select>
-                    </div>
-                    <p class="bf-note bf-wide" id="bf-travel-note" role="status" hidden></p>
-                    <div class="ts-field bf-wide" id="bf-shock-field" hidden>
-                        <label for="bf-shock" data-i18n="bk.shock">Rear shock</label>
-                        <div class="combo">
-                            <input type="text" id="bf-shock" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-shock-list" autocomplete="off" spellcheck="false">
-                            <ul id="bf-shock-list" class="combo-list" role="listbox" aria-label="Rear shock" data-i18n-aria-label="bk.shock" hidden></ul>
-                        </div>
-                        <p class="bf-hint" data-i18n="bk.shockHint">Rear travel depends on the frame. The shock tells us how hard a trail the bike can take.</p>
-                    </div>
-                    <div class="ts-field">
-                        <label for="bf-front" data-i18n="bk.front">Front tire</label>
-                        <div class="combo">
-                            <input type="text" id="bf-front" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-front-list" autocomplete="off" spellcheck="false">
-                            <ul id="bf-front-list" class="combo-list" role="listbox" aria-label="Front tire" data-i18n-aria-label="bk.front" hidden></ul>
-                        </div>
-                    </div>
-                    <div class="ts-field">
-                        <label for="bf-back" data-i18n="bk.back">Rear tire</label>
-                        <div class="combo">
-                            <input type="text" id="bf-back" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-back-list" autocomplete="off" spellcheck="false">
-                            <ul id="bf-back-list" class="combo-list" role="listbox" aria-label="Rear tire" data-i18n-aria-label="bk.back" hidden></ul>
-                        </div>
-                    </div>
-                    <fieldset class="ts-field ts-mode bf-wide bf-rider">
-                        <legend data-i18n="bk.rider">Your level</legend>
-                        <label><input type="radio" name="rider" value="new"> <span data-i18n="bk.riderNew">Beginner</span></label>
-                        <label><input type="radio" name="rider" value="mid" checked> <span data-i18n="bk.riderMid">Intermediate</span></label>
-                        <label><input type="radio" name="rider" value="pro"> <span data-i18n="bk.riderPro">Experienced</span></label>
-                    </fieldset>
-                    <div class="ts-field bf-wide" id="bf-name-field" hidden>
-                        <label for="bf-name" data-i18n="bk.nameLabel">Name of this bike (optional)</label>
-                        <input type="text" id="bf-name" maxlength="40" autocomplete="off">
-                    </div>
-                    <p class="bf-save bf-wide"><span id="bf-saved" role="status"></span><span id="bf-found" class="visually-hidden" role="status"></span> <button type="button" class="tf-link" id="bf-clear" hidden data-i18n="bk.clear">Remove this bike</button></p>
-                </form>
-
-                <div class="bike-card bike-result">
-                    <h2 data-i18n="bk.result">Which trails it suits</h2>
-                    <p id="bike-empty" data-i18n="bk.empty">Pick a bike or frame first, then you will see the result here.</p>
-                    <div id="bike-verdict" hidden>
-                        <ol class="fit-scale" id="fit-scale"></ol>
-                        <p class="bike-why" data-i18n="bk.partsIntro">What each part is good for. The weakest one sets the limit, and one grade above it is borderline.</p>
-                        <ul class="fit-parts" id="fit-parts"></ul>
-                        <p id="bike-why" class="bike-why"></p>
-                        <form id="bike-search" class="bike-search" action="index.html" novalidate>
-                            <div class="ts-field">
-                                <label for="bs-city" data-i18n="tr.city">City or town</label>
-                                <input type="text" id="bs-city" name="city" placeholder="e.g. Szklarska Poręba, Moab, Whistler" data-i18n-placeholder="tr.cityPh" autocomplete="address-level2">
+                    <form id="bike-form" class="bike-card bike-form" novalidate>
+                        <p class="bf-hint bf-wide" data-i18n="bk.typeHint">Open a list or start typing the model name.</p>
+                        <div class="ts-field bf-wide">
+                            <label for="bf-frame" data-i18n="bk.frame">Bike or frame</label>
+                            <div class="combo">
+                                <input type="text" id="bf-frame" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-frame-list" autocomplete="off" spellcheck="false" placeholder="Choose your bike…" data-i18n-placeholder="bk.choose">
+                                <ul id="bf-frame-list" class="combo-list" role="listbox" aria-label="Bike or frame" data-i18n-aria-label="bk.frame" hidden></ul>
                             </div>
-                            <button type="submit" class="btn" data-i18n="bk.search">Find trails for this bike</button>
-                            <p class="bf-note bs-error" id="bs-error" role="alert" hidden></p>
-                        </form>
+                        </div>
+                        <div class="bf-wide bf-custom" id="bf-custom" hidden>
+                            <div class="ts-field">
+                                <label for="bf-type" data-i18n="bk.type">Type</label>
+                                <select id="bf-type">
+                                    <option value="ht" data-i18n="bk.typeHt">Hardtail (no rear suspension)</option>
+                                    <option value="fs" data-i18n="bk.typeFs">Full suspension</option>
+                                </select>
+                            </div>
+                            <div class="ts-field" id="bf-rear-field">
+                                <label for="bf-rear" data-i18n="bk.rearTravel">Rear travel</label>
+                                <select id="bf-rear"></select>
+                            </div>
+                        </div>
+                        <div class="ts-field bf-wide">
+                            <label for="bf-fork" data-i18n="bk.fork">Fork</label>
+                            <div class="combo">
+                                <input type="text" id="bf-fork" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-fork-list" autocomplete="off" spellcheck="false">
+                                <ul id="bf-fork-list" class="combo-list" role="listbox" aria-label="Fork" data-i18n-aria-label="bk.fork" hidden></ul>
+                            </div>
+                        </div>
+                        <!-- a fork from the list: only the travel versions it is made in -->
+                        <fieldset class="ts-field bf-wide bf-versions" id="bf-versions" hidden>
+                            <legend data-i18n="bk.forkTravel">Fork travel</legend>
+                            <div id="bf-versions-list"></div>
+                        </fieldset>
+                        <!-- a fork that is not on the list -->
+                        <div class="ts-field bf-wide" id="bf-travel-field" hidden>
+                            <label for="bf-travel" data-i18n="bk.forkTravel">Fork travel</label>
+                            <select id="bf-travel"></select>
+                        </div>
+                        <p class="bf-note bf-wide" id="bf-travel-note" role="status" hidden></p>
+                        <div class="ts-field bf-wide" id="bf-shock-field" hidden>
+                            <label for="bf-shock" data-i18n="bk.shock">Rear shock</label>
+                            <div class="combo">
+                                <input type="text" id="bf-shock" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-shock-list" autocomplete="off" spellcheck="false">
+                                <ul id="bf-shock-list" class="combo-list" role="listbox" aria-label="Rear shock" data-i18n-aria-label="bk.shock" hidden></ul>
+                            </div>
+                            <p class="bf-hint" data-i18n="bk.shockHint">Rear travel depends on the frame. The shock tells us how hard a trail the bike can take.</p>
+                        </div>
+                        <div class="ts-field">
+                            <label for="bf-front" data-i18n="bk.front">Front tire</label>
+                            <div class="combo">
+                                <input type="text" id="bf-front" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-front-list" autocomplete="off" spellcheck="false">
+                                <ul id="bf-front-list" class="combo-list" role="listbox" aria-label="Front tire" data-i18n-aria-label="bk.front" hidden></ul>
+                            </div>
+                        </div>
+                        <div class="ts-field">
+                            <label for="bf-back" data-i18n="bk.back">Rear tire</label>
+                            <div class="combo">
+                                <input type="text" id="bf-back" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bf-back-list" autocomplete="off" spellcheck="false">
+                                <ul id="bf-back-list" class="combo-list" role="listbox" aria-label="Rear tire" data-i18n-aria-label="bk.back" hidden></ul>
+                            </div>
+                        </div>
+                        <fieldset class="ts-field ts-mode bf-wide bf-rider">
+                            <legend data-i18n="bk.rider">Your level</legend>
+                            <label><input type="radio" name="rider" value="new"> <span data-i18n="bk.riderNew">Beginner</span></label>
+                            <label><input type="radio" name="rider" value="mid" checked> <span data-i18n="bk.riderMid">Intermediate</span></label>
+                            <label><input type="radio" name="rider" value="pro"> <span data-i18n="bk.riderPro">Experienced</span></label>
+                        </fieldset>
+                        <div class="ts-field bf-wide" id="bf-name-field" hidden>
+                            <label for="bf-name" data-i18n="bk.nameLabel">Name of this bike (optional)</label>
+                            <input type="text" id="bf-name" maxlength="40" autocomplete="off">
+                        </div>
+                        <p class="bf-save bf-wide"><span id="bf-saved" role="status"></span><span id="bf-found" class="visually-hidden" role="status"></span> <button type="button" class="tf-link" id="bf-clear" hidden data-i18n="bk.clear">Remove this bike</button></p>
+                    </form>
+
+                    <div class="bike-card bike-result">
+                        <h2 data-i18n="bk.result">Which trails it suits</h2>
+                        <p id="bike-empty" data-i18n="bk.empty">Pick a bike or frame first, then you will see the result here.</p>
+                        <div id="bike-verdict" hidden>
+                            <ol class="fit-scale" id="fit-scale"></ol>
+                            <p class="bike-why" data-i18n="bk.partsIntro">What each part is good for. The weakest one sets the limit, and one grade above it is borderline.</p>
+                            <ul class="fit-parts" id="fit-parts"></ul>
+                            <p id="bike-why" class="bike-why"></p>
+                            <form id="bike-search" class="bike-search" action="index.html" novalidate>
+                                <div class="ts-field">
+                                    <label for="bs-city" data-i18n="tr.city">City or town</label>
+                                    <input type="text" id="bs-city" name="city" placeholder="e.g. Szklarska Poręba, Moab, Whistler" data-i18n-placeholder="tr.cityPh" autocomplete="address-level2">
+                                </div>
+                                <button type="submit" class="btn" data-i18n="bk.search">Find trails for this bike</button>
+                                <p class="bf-note bs-error" id="bs-error" role="alert" hidden></p>
+                            </form>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="container">
-                <p class="guide-note" data-i18n-html="bk.note">This is a hint, not a guarantee: the condition of the bike, the weather and the trail itself matter too. Many trails have no difficulty grade in OpenStreetMap, so we cannot match them. Model data comes from makers' pages and tests (December 2026) and may differ between years and versions. <a href="guide.html#scale-title">What do S0–S5 mean?</a></p>
+                <div class="container">
+                    <p class="guide-note" data-i18n-html="bk.note">This is a hint, not a guarantee: the condition of the bike, the weather and the trail itself matter too. Many trails have no difficulty grade in OpenStreetMap, so we cannot match them. Model data comes from makers' pages and tests (December 2026) and may differ between years and versions. <a href="guide.html#scale-title">What do S0–S5 mean?</a></p>
+                </div>
             </div>
         </section>
     </main>
