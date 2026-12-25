@@ -118,14 +118,14 @@
     // ===== Filters =====
     // Each group keeps the options the user ticked. An empty group means "all".
     // Groups combine with AND, options inside one group with OR.
-    const KIND_GROUP = { official: 'official', mtb: 'mtb', path: 'path', bridleway: 'path', other: 'path', track: 'track', cycleway: 'track' };
+    const KIND_GROUP = { official: 'official', mtb: 'mtb', path: 'path', bridleway: 'path', other: 'path', track: 'track', cycleway: 'track', user: 'user' };
     const FILTER_GROUPS = [
         {
             key: 'level', title: 'tr.difficulty', options: ['easy', 'medium', 'hard', 'expert', 'unknown'],
             label: v => T(`lvl.${v}`), dot: v => `lvl-${v}`, value: t => t.difficulty.level
         },
         {
-            key: 'kind', title: 'tf.kind', options: ['official', 'mtb', 'path', 'track'],
+            key: 'kind', title: 'tf.kind', options: ['official', 'mtb', 'path', 'track', 'user'],
             label: v => T(`tf.kind.${v}`), value: t => KIND_GROUP[t.kindCode] || 'path'
         },
         {
@@ -367,6 +367,7 @@
             lastMode = data.mode;
             lastRadius = data.radiusKm;
             showResults(data);
+            document.getElementById('add-trail-link').href = `add-trail.html?city=${encodeURIComponent(city)}`;
             const url = new URL(window.location.href);
             url.searchParams.set('city', city);
             if (data.mode === 'all') url.searchParams.set('mode', 'all'); else url.searchParams.delete('mode');
@@ -496,10 +497,10 @@
                     <span class="dot lvl-${escapeHtml(t.difficulty.level)}" aria-hidden="true"></span>
                     <span class="trail-item-body">
                         <strong>${escapeHtml(trailName(t))}</strong>
-                        <span class="trail-item-meta">${escapeHtml(kindLabel(t))} · ${t.lengthKm} km · ${escapeHtml(difficultyLabel(t))}${t.discipline && t.discipline.by !== 'route' ? ` · ${escapeHtml(disciplineLabel(t))}` : ''}</span>
+                        <span class="trail-item-meta">${window.mtbReviews.badge(t.rating)}${t.rating ? ' · ' : ''}${escapeHtml(kindLabel(t))} · ${t.lengthKm} km · ${escapeHtml(difficultyLabel(t))}${t.discipline && t.discipline.by !== 'route' ? ` · ${escapeHtml(disciplineLabel(t))}` : ''}</span>
                         ${fitBadge(t)}
                     </span>
-                    ${favoriteIds.has(t.id) ? `<span class="fav-mark" title="${escapeHtml(T('tr.inFav'))}" aria-label="${escapeHtml(T('tr.inFav'))}">★</span>` : ''}
+                    ${favoriteIds.has(t.id) ? `<span class="fav-mark" title="${escapeHtml(T('tr.inFav'))}" aria-label="${escapeHtml(T('tr.inFav'))}">♥\uFE0E</span>` : ''}
                 </button>
             </li>`).join('') || emptyListHtml();
         updateFilterUi(visible.length);
@@ -555,6 +556,7 @@
         detailsEl.innerHTML = `
             <button type="button" class="details-close">← ${escapeHtml(T('tr.backToList'))}</button>
             <h3>${escapeHtml(trailName(t))}</h3>
+            <p class="details-rating"><button type="button" class="tf-link" id="rating-jump"></button></p>
             <p class="details-tags">
                 <span class="tag lvl-bg-${escapeHtml(t.difficulty.level)}">${escapeHtml(difficultyLabel(t))}</span>
                 <span class="tag">${escapeHtml(kindLabel(t))}</span>
@@ -564,7 +566,8 @@
             </p>
             <div class="details-summary">
                 <p><strong>${escapeHtml(T('ds.title'))}</strong> ${escapeHtml(summaryText(t))} <span id="terrain-text">${escapeHtml(T('ds.terrainLoading'))}</span></p>
-                ${t.description ? `<p class="details-desc"><strong>${escapeHtml(T('ds.osm'))}</strong> ${escapeHtml(t.description)}</p>` : ''}
+                ${t.description ? `<p class="details-desc"><strong>${escapeHtml(T(t.kindCode === 'user' ? 'ds.author' : 'ds.osm'))}</strong> ${escapeHtml(t.description)}</p>` : ''}
+                ${t.kindCode === 'user' ? `<p class="details-desc">${escapeHtml(T('ds.addedBy', { nick: t.author || T('rv.rider') }))}</p>` : ''}
             </div>
             ${fitBlock(t)}
             <div class="details-block" id="weather-box"><strong>${T('tr.weatherOn')}</strong> <span>${T('tr.weatherLoading')}</span></div>
@@ -574,7 +577,8 @@
                 ${osm ? `<a class="btn btn-small btn-outline" href="${escapeHtml(osm)}" target="_blank" rel="noopener">${T('tr.viewOsm')}</a>` : ''}
                 ${website ? `<a class="btn btn-small btn-outline" href="${escapeHtml(website)}" target="_blank" rel="noopener">${T('tr.website')}</a>` : ''}
             </div>
-            <p class="details-fav-msg" id="fav-msg" role="status" aria-live="polite"></p>`;
+            <p class="details-fav-msg" id="fav-msg" role="status" aria-live="polite"></p>
+            <section class="reviews" id="trail-reviews" tabindex="-1" aria-label="${escapeHtml(T('rv.title'))}"></section>`;
         if (detailsEl.hidden) listScroll = resultsEl.scrollTop;
         detailsEl.hidden = false;
         sideEl.classList.add('show-details');
@@ -582,9 +586,28 @@
 
         detailsEl.querySelector('.details-close').addEventListener('click', closeDetails);
         detailsEl.querySelector('#fav-btn').addEventListener('click', () => toggleFavorite(t));
+        // The reviews are at the end of the card: a short way there from the top
+        const jump = detailsEl.querySelector('#rating-jump');
+        const showRating = () => { jump.innerHTML = t.rating ? `${window.mtbReviews.badge(t.rating)} ${escapeHtml(T('rv.read'))}` : `☆ ${escapeHtml(T('rv.first'))}`; };
+        showRating();
+        jump.addEventListener('click', () => {
+            const box = detailsEl.querySelector('#trail-reviews');
+            box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            box.focus({ preventScroll: true });
+        });
 
         loadTerrain(t);
         loadWeather(t);
+        window.mtbReviews.mount(detailsEl.querySelector('#trail-reviews'), t, {
+            city: lastCity,
+            loginUrl: () => loginUrlBackTo(t),
+            onRating: rating => {
+                if (JSON.stringify(rating) === JSON.stringify(t.rating || null)) return;
+                t.rating = rating;
+                showRating();
+                applyFilter();
+            }
+        });
     }
 
     function fitBlock(t) {
@@ -873,12 +896,16 @@
     }
 
     // Links to the login page bring the user back to this trail afterwards
-    function loginLinksBackTo(el, t) {
+    function loginUrlBackTo(t) {
         const back = new URL(window.location.href);
         back.searchParams.set('city', lastCity);
         back.searchParams.set('trail', t.id);
         const next = back.pathname.split('/').pop() + back.search;
-        el.querySelectorAll('a[href="auth.html"]').forEach(a => { a.href = 'auth.html?next=' + encodeURIComponent(next); });
+        return 'auth.html?next=' + encodeURIComponent(next);
+    }
+
+    function loginLinksBackTo(el, t) {
+        el.querySelectorAll('a[href="auth.html"]').forEach(a => { a.href = loginUrlBackTo(t); });
     }
 
     async function toggleFavorite(t) {

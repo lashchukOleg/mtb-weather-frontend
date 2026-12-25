@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="title.addTrail">Add a trail - MTB Weather</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="main-header">
+        <nav class="container">
+            <a href="index.html" class="logo">MTB Weather</a>
+            <ul>
+                <li><a href="index.html" data-i18n="nav.map">Map</a></li>
+                <li><a href="guide.html" data-i18n="nav.guide">Guide</a></li>
+                <li><a href="bike.html" data-i18n="nav.bike">My bike</a></li>
+                <li><a href="auth.html" class="login" data-i18n="nav.login">Log in</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="page-band">
+            <div class="container">
+                <p class="kicker" data-i18n="at.kicker">Riders' trails</p>
+                <h1 data-i18n="at.title">Add a trail</h1>
+                <p data-i18n="at.lead">Do you know a trail that is not on the map? Send it to us. We check every trail before it is shown.</p>
+            </div>
+        </section>
+
+        <section class="bike-section">
+            <!-- signed out -->
+            <div class="container" id="at-gate" hidden>
+                <div class="bike-card">
+                    <h2 data-i18n="at.gateTitle">Log in to add a trail</h2>
+                    <p class="bf-hint" data-i18n="at.gateText">With an account you can follow your trail: waiting, on the map or rejected, with the reason.</p>
+                    <p class="bike-gate-actions">
+                        <a class="btn" id="at-login" href="auth.html?next=add-trail.html" data-i18n="nav.login">Log in</a>
+                        <a class="btn-secondary" id="at-register" href="auth.html?next=add-trail.html#register" data-i18n="bk.gateRegister">Create an account</a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- sent -->
+            <div class="container" id="at-done" hidden>
+                <div class="bike-card">
+                    <h2 tabindex="-1" data-i18n="at.doneTitle">Thank you! The trail is waiting to be checked</h2>
+                    <p class="bf-hint" data-i18n="at.doneText">When we approve it, it will appear on the map. You can see its status in your profile.</p>
+                    <p class="bike-gate-actions">
+                        <a class="btn" href="profile.html#my-trails-title" data-i18n="at.doneProfile">My trails</a>
+                        <a class="btn-secondary" href="add-trail.html" data-i18n="at.doneMore">Add another one</a>
+                    </p>
+                </div>
+            </div>
+
+            <div class="container at-grid" id="at-app" hidden>
+                <div class="at-map-wrap">
+                    <div id="at-map" class="trail-map at-map" role="region" aria-label="Map with your trail" data-i18n-aria-label="at.mapAria"></div>
+                    <p class="at-length" id="at-length" role="status"></p>
+                </div>
+
+                <!-- add-trail.js -->
+                <form id="at-form" class="bike-card at-form" novalidate>
+                    <div class="ts-field">
+                        <label for="at-town" data-i18n="at.town">Nearest town</label>
+                        <div class="at-town">
+                            <input type="text" id="at-town" maxlength="100" autocomplete="address-level2">
+                            <button type="button" class="btn btn-small btn-outline" id="at-town-show" data-i18n="at.townShow">Show on the map</button>
+                        </div>
+                    </div>
+
+                    <fieldset class="ts-field bf-versions">
+                        <legend data-i18n="at.line">Trail line</legend>
+                        <div class="at-modes">
+                            <label><input type="radio" name="at-mode" value="gpx" checked><span data-i18n="at.modeGpx">GPX file</span></label>
+                            <label><input type="radio" name="at-mode" value="draw"><span data-i18n="at.modeDraw">Draw on the map</span></label>
+                        </div>
+                    </fieldset>
+                    <div id="at-gpx">
+                        <div class="ts-field">
+                            <label for="at-file" data-i18n="at.file">GPX file from your watch or app</label>
+                            <input type="file" id="at-file" accept=".gpx,application/gpx+xml,application/xml,text/xml">
+                        </div>
+                        <p class="bf-note at-file-note" id="at-file-note" role="status"></p>
+                        <div class="at-trim" id="at-trim" hidden>
+                            <label for="at-from" data-i18n="at.trimStart">Cut the start</label>
+                            <input type="range" id="at-from" min="0" max="95" step="1" value="0" autocomplete="off">
+                            <label for="at-to" data-i18n="at.trimEnd">Cut the end</label>
+                            <input type="range" id="at-to" min="0" max="95" step="1" value="0" autocomplete="off">
+                        </div>
+                        <p class="bf-hint" data-i18n="at.fileHint">We send only the line, without times or heart rate. If the recording starts at your home, cut the start and the end.</p>
+                    </div>
+                    <div id="at-draw" hidden>
+                        <p class="bf-hint" data-i18n="at.drawHint">Click along the trail on the map. You can drag the points.</p>
+                        <p class="at-draw-buttons">
+                            <button type="button" class="btn btn-small btn-outline" id="at-undo" data-i18n="at.undo">Undo point</button>
+                            <button type="button" class="btn btn-small btn-outline" id="at-clear" data-i18n="at.clear">Clear</button>
+                        </p>
+                    </div>
+
+                    <div class="ts-field">
+                        <label for="at-name" data-i18n="at.name">Trail name</label>
+                        <input type="text" id="at-name" maxlength="80" autocomplete="off">
+                    </div>
+                    <div class="at-two">
+                        <div class="ts-field">
+                            <label for="at-scale" data-i18n="tr.difficulty">Difficulty</label>
+                            <select id="at-scale">
+                                <option value="" data-i18n="at.dontKnow">I don't know</option>
+                                <option value="0" data-i18n="at.scale.0">S0: smooth, no obstacles</option>
+                                <option value="1" data-i18n="at.scale.1">S1: small roots and stones</option>
+                                <option value="2" data-i18n="at.scale.2">S2: bigger roots, stones and steps</option>
+                                <option value="3" data-i18n="at.scale.3">S3: boulders, high steps, tight turns</option>
+                                <option value="4" data-i18n="at.scale.4">S4: very steep, tight switchbacks</option>
+                                <option value="5" data-i18n="at.scale.5">S5: extreme</option>
+                            </select>
+                        </div>
+                        <div class="ts-field">
+                            <label for="at-disc" data-i18n="tf.disc">Discipline</label>
+                            <select id="at-disc">
+                                <option value="" data-i18n="at.dontKnow">I don't know</option>
+                                <option value="xc" data-i18n="disc.xc">Cross-country</option>
+                                <option value="enduro" data-i18n="disc.enduro">Enduro</option>
+                                <option value="downhill" data-i18n="disc.downhill">Downhill</option>
+                                <option value="bikepark" data-i18n="disc.bikepark">Bike park</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ts-field">
+                        <label for="at-access" data-i18n="at.access">Why is riding allowed there</label>
+                        <select id="at-access">
+                            <option value="" data-i18n="at.choose">Choose…</option>
+                            <option value="signed" data-i18n="at.access.signed">It is signposted for bikes</option>
+                            <option value="public" data-i18n="at.access.public">Public road or path, bikes are not banned</option>
+                            <option value="park" data-i18n="at.access.park">Bike park or trail centre</option>
+                            <option value="owner" data-i18n="at.access.owner">The land owner agreed</option>
+                        </select>
+                    </div>
+                    <div class="ts-field">
+                        <label for="at-desc" data-i18n="at.desc">Description (optional)</label>
+                        <textarea id="at-desc" rows="3" maxlength="500" placeholder="Surface, jumps, where to start" data-i18n-placeholder="at.descPh"></textarea>
+                    </div>
+                    <label class="at-own"><input type="checkbox" id="at-own"> <span data-i18n="at.own">This is my own recording or drawing, not a copy from Strava, Trailforks or another service. I agree to show it on the public map.</span></label>
+                    <p class="at-msg" id="at-msg" role="status" aria-live="polite"></p>
+                    <button type="submit" class="btn" id="at-send" data-i18n="at.send">Send for checking</button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer" id="site-footer">
+        <div class="container footer-grid">
+            <div>
+                <div class="footer-logo">MTB Weather</div>
+                <p data-i18n="footer.tagline">Weather and trails for mountain bikers, in one place.</p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.menu">Menu</h4>
+                <ul>
+                    <li><a href="index.html" data-i18n="nav.map">Map</a></li>
+                    <li><a href="guide.html" data-i18n="nav.guide">Guide</a></li>
+                    <li><a href="bike.html" data-i18n="nav.bike">My bike</a></li>
+                    <li><a href="profile.html" data-i18n="footer.profile">My profile</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 data-i18n="footer.feedback">Feedback</h4>
+                <p data-i18n="footer.feedbackText">Found a bug or have an idea?</p>
+                <p><a href="https://github.com/lashchukOleg/mtb-weather-frontend/issues" target="_blank" rel="noopener" data-i18n="footer.feedbackLink">Write to us on GitHub</a></p>
+            </div>
+            <div>
+                <h4 data-i18n="footer.data">Data</h4>
+                <p data-i18n-html="footer.dataText">Trails © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+            </div>
+        </div>
+        <div class="container">
+            <p class="footer-bottom">© 2026 MTB Weather</p>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="i18n.js"></script>
+    <script src="a11y.js"></script>
+    <script src="config.js"></script>
+    <script src="account.js"></script>
+    <script src="add-trail.js"></script>
+</body>
+</html>

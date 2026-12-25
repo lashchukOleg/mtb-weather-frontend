@@ -28,12 +28,27 @@
             <h2 data-i18n="pr.title">My Profile</h2>
             <div id="profileData">
                 <p><strong data-i18n="pr.email">Email:</strong> <span id="userEmail"></span></p>
-                <button onclick="window.mtbAccount.logout()" data-i18n="pr.logout">Log Out</button>
+                <form id="nick-form" class="nick-form" novalidate>
+                    <label for="nick" data-i18n="pr.nick">Nickname (optional)</label>
+                    <div class="nick-row">
+                        <input type="text" id="nick" maxlength="24" autocomplete="nickname" spellcheck="false">
+                        <button type="submit" data-i18n="pr.nickSave">Save</button>
+                    </div>
+                    <p class="nick-msg" id="nick-msg" role="status" aria-live="polite" data-i18n="pr.nickHint">Your reviews and trails are signed with it. We never show your email.</p>
+                </form>
+                <button type="button" onclick="window.mtbAccount.logout()" data-i18n="pr.logout">Log Out</button>
             </div>
+            <!-- only for moderators, filled in by moderation.js -->
+            <section id="moderation" class="moderation" aria-labelledby="mod-title" hidden></section>
             <section aria-labelledby="bikes-title">
                 <h3 id="bikes-title" data-i18n="pr.bikesTitle">My bikes</h3>
                 <ul id="bikes-list" class="favorites-list" hidden></ul>
                 <p id="bikes-more"></p>
+            </section>
+            <section aria-labelledby="my-trails-title">
+                <h3 id="my-trails-title" data-i18n="mt.title">Trails I sent</h3>
+                <ul id="my-trails" class="favorites-list" hidden></ul>
+                <p id="my-trails-more"></p>
             </section>
             <section aria-labelledby="fav-title">
                 <h3 id="fav-title" data-i18n="pr.favTitle">My favorite trails</h3>
@@ -79,6 +94,8 @@
     <script src="account.js"></script>
     <script src="bike.js"></script>
     <script src="garage.js"></script>
+    <script src="reviews.js"></script>
+    <script src="moderation.js"></script>
     <script>
         const tr = (key, vars) => window.i18n.t(key, vars);
         let favoritesCache = null; // null until loaded
@@ -102,6 +119,7 @@
             if (response.ok) {
                 const user = await response.json();
                 document.getElementById('userEmail').innerText = user.email;
+                document.getElementById('nick').value = user.nick || '';
                 renderFavorites(user.favorites || []);
             } else {
                 logout();
@@ -161,6 +179,66 @@
         }
         document.addEventListener('mtb:garage', renderBikes);
 
+        // Nickname
+        function sayNick(key, isError, text) {
+            const el = document.getElementById('nick-msg');
+            el.dataset.i18n = key;
+            el.textContent = text || tr(key);
+            el.classList.toggle('bs-error', !!isError);
+        }
+        document.getElementById('nick-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('nick');
+            try {
+                const response = await fetch(`${API}/profile`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                    body: JSON.stringify({ nick: input.value })
+                });
+                if (response.status === 401) return logout();
+                const data = await response.json();
+                if (!response.ok) return sayNick(`err.${data.code || 'SERVER'}`, true, window.i18n.error(data, 'err.SERVER'));
+                input.value = data.nick;
+                sayNick(data.nick ? 'pr.nickSaved' : 'pr.nickCleared');
+            } catch (err) {
+                sayNick('tr.offline', true);
+            }
+        });
+
+        // Trails sent by this rider
+        let myTrails = null;
+        async function loadMyTrails() {
+            const response = await fetch(`${API}/user-trails`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } }).catch(() => null);
+            if (!response || !response.ok) return;
+            myTrails = await response.json();
+            renderMyTrails();
+        }
+        function renderMyTrails() {
+            const list = document.getElementById('my-trails');
+            const more = document.getElementById('my-trails-more');
+            if (!myTrails) { more.textContent = tr('pr.loading'); return; }
+            list.hidden = !myTrails.length;
+            list.innerHTML = myTrails.map(t => {
+                const link = `index.html?city=${encodeURIComponent(t.town)}&trail=${encodeURIComponent(t.id)}`;
+                const why = t.status === 'rejected' ? [t.reason && tr(`mt.reason.${t.reason}`), t.note].filter(Boolean).join('. ') : '';
+                return `<li><div>
+                        ${t.status === 'approved' ? `<a href="${escapeHtml(link)}"><strong>${escapeHtml(t.name)}</strong></a>` : `<strong>${escapeHtml(t.name)}</strong>`}
+                        <span class="fav-meta">${escapeHtml([`${t.lengthKm} km`, t.scale, t.town].filter(Boolean).join(' · '))}</span>
+                        <span class="mt-status is-${escapeHtml(t.status)}">${escapeHtml(tr(`mt.${t.status}`))}</span>${why ? ` <span class="mt-why">${escapeHtml(why)}</span>` : ''}
+                    </div>
+                    <button type="button" data-trail="${escapeHtml(t.id)}" aria-label="${escapeHtml(tr('mt.removeAria', { name: t.name }))}">${escapeHtml(tr('pr.remove'))}</button></li>`;
+            }).join('');
+            more.innerHTML = tr(myTrails.length ? 'mt.add' : 'mt.empty');
+        }
+        document.getElementById('my-trails').addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-trail]');
+            if (!btn || !window.confirm(tr('mt.removeAsk'))) return;
+            const response = await fetch(`${API}/user-trails/${btn.dataset.trail.slice(5)}`, {
+                method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            }).catch(() => null);
+            if (response && response.ok) loadMyTrails();
+        });
+
         // The session has ended: sign in again. The bikes saved in this browser stay
         function logout() {
             localStorage.removeItem('token');
@@ -172,10 +250,13 @@
         renderBikes();
         document.addEventListener('mtb:langchange', () => {
             renderBikes();
+            renderMyTrails();
             if (favoritesCache) renderFavorites(favoritesCache);
             else document.getElementById('fav-empty').textContent = tr('pr.loading');
         });
+        renderMyTrails();
         loadProfile();
+        loadMyTrails();
     </script>
 </body>
 </html>

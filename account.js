@@ -1,6 +1,6 @@
 // Account menu in the header. Logged out: the "Log in" button stays.
 // Logged in: a round button with the first letter of the email opens a menu
-// with the email, My profile, Favorite trails (with a count) and Log out.
+// with the email, My profile, Favorite trails (with a count), Requests (only for moderators) and Log out.
 (function () {
     const API = window.MTB_API_BASE || 'https://mtb-weather-backend.onrender.com/api';
     const CACHE_KEY = 'mtb_account';
@@ -43,6 +43,19 @@
     // garage.js waits for this: the account with its bikes, or null when it could not be read
     const tellGarage = user => document.dispatchEvent(new CustomEvent('mtb:account', { detail: user }));
 
+    let profile = null; // the account as the server sent it, once it has arrived
+
+    // Moderators see how many trails and reviews wait for them; the avatar gets a dot
+    function setModeration(n) {
+        const link = document.getElementById('acc-moderation');
+        if (!link) return;
+        link.hidden = false;
+        const badge = link.querySelector('.badge');
+        badge.textContent = n;
+        badge.hidden = !n;
+        document.querySelector('.avatar-btn').classList.toggle('has-news', n > 0);
+    }
+
     // Set by build(): puts the "Log in" button back when the server does not accept the token any more
     let sessionEnded = () => localStorage.removeItem('token');
 
@@ -69,7 +82,11 @@
             <a class="dropdown-item" href="profile.html" data-i18n="acc.profile">My profile</a>
             <a class="dropdown-item" href="profile.html#fav-title">
                 <span data-i18n="acc.favorites">Favorite trails</span>
-                <span class="badge" hidden>★ <span class="fav-count"></span></span>
+                <span class="badge" hidden>♥\uFE0E <span class="fav-count"></span></span>
+            </a>
+            <a class="dropdown-item" id="acc-moderation" href="profile.html#moderation" hidden>
+                <span data-i18n="acc.moderation">Requests</span>
+                <span class="badge" hidden></span>
             </a>
             <button type="button" class="dropdown-item danger" data-i18n="acc.logout">Log out</button>`;
         panel.querySelector('button.danger').addEventListener('click', logout);
@@ -98,6 +115,7 @@
         if (cached) show(cached.email, cached.favCount);
 
         sessionEnded = () => {
+            profile = null;
             localStorage.removeItem('token');
             sessionStorage.removeItem(CACHE_KEY);
             if (window.mtbHeader) window.mtbHeader.closeAllDropdowns();
@@ -123,6 +141,8 @@
                 const favCount = Array.isArray(user.favorites) ? user.favorites.length : 0;
                 writeCache(token, user.email, favCount);
                 show(user.email, favCount);
+                profile = user;
+                if (user.moderation) setModeration(user.moderation.trails + user.moderation.reviews);
                 tellGarage(user);
             })
             .catch(() => tellGarage(null)); // offline: keep what we have
@@ -147,6 +167,8 @@
     window.mtbAccount = {
         logout,
         sessionEnded: () => sessionEnded(),
+        setModeration,
+        get user() { return profile; },
         setFavCount(n) {
             const token = localStorage.getItem('token');
             const cached = token && readCache(token);
